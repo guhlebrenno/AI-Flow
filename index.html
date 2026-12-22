@@ -1,0 +1,3146 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#09090b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>AI Flow Notes — Notas & Kanban para Projetos de IA</title>
+
+  <!-- Fonte Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            surface: {
+              800: '#27272a',
+              850: '#1f1f23',
+              900: '#141417',
+              950: '#09090b',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .line-clamp-3 {
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); opacity: 0.8; }
+      70% { transform: scale(1.15); opacity: 0; }
+      100% { transform: scale(0.95); opacity: 0; }
+    }
+    .voice-pulse::before {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 9999px;
+      background-color: rgba(239, 68, 68, 0.45);
+      animation: pulse-ring 1.4s infinite;
+    }
+  </style>
+</head>
+
+<body class="bg-zinc-100 text-zinc-900 dark:bg-surface-950 dark:text-zinc-100 min-h-screen pb-24 selection:bg-indigo-500 selection:text-white">
+
+  <!-- ==================== CABEÇALHO COMPACTO MOBILE-FIRST ==================== -->
+  <header class="sticky top-0 z-30 bg-white dark:bg-surface-900 border-b border-zinc-200 dark:border-zinc-800 px-3 py-2.5">
+    <div class="max-w-5xl mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button
+          type="button"
+          id="btn-open-menu"
+          onclick="toggleNavDrawer(true)"
+          aria-label="Abrir menu"
+          class="shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 dark:bg-surface-850 dark:hover:bg-surface-800 border border-zinc-200 dark:border-zinc-700/70 text-xs font-bold transition active:scale-95"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+          <span>Menu</span>
+        </button>
+
+        <div class="min-w-0">
+          <h1 id="header-title" class="text-sm sm:text-base font-extrabold tracking-tight truncate">Captura Rápida</h1>
+          <p id="header-subtitle" class="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">Inbox de ideias para projetos de IA</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button
+          type="button"
+          id="btn-header-quick-capture"
+          onclick="navigateTo('capture')"
+          class="hidden px-2.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition active:scale-95"
+        >
+          ⚡ + Nota
+        </button>
+
+        <button
+          type="button"
+          onclick="toggleTheme()"
+          id="btn-theme-toggle"
+          title="Alternar tema claro/escuro"
+          class="p-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 dark:bg-surface-850 dark:hover:bg-surface-800 border border-zinc-200 dark:border-zinc-700/70 text-sm transition"
+        >
+          ☀️
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== GAVETA LATERAL DE NAVEGAÇÃO (RECOLHIDA POR PADRÃO) ==================== -->
+  <div id="nav-backdrop" onclick="toggleNavDrawer(false)" class="fixed inset-0 z-40 bg-black/70 hidden"></div>
+
+  <aside
+    id="nav-drawer"
+    class="fixed top-0 left-0 bottom-0 z-50 w-72 max-w-[84vw] bg-white dark:bg-surface-900 border-r border-zinc-200 dark:border-zinc-800 hidden flex-col justify-between p-4 overflow-y-auto shadow-2xl"
+  >
+    <div class="space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-zinc-200 dark:border-zinc-800">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-extrabold text-sm shadow-sm">
+            AI
+          </div>
+          <div>
+            <p class="text-sm font-extrabold leading-tight">AI Flow Notes</p>
+            <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Notas & Kanban Mobile</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onclick="toggleNavDrawer(false)"
+          class="p-2 rounded-xl text-zinc-400 hover:bg-zinc-100 dark:hover:bg-surface-800"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <nav class="space-y-1">
+        <button type="button" onclick="navigateTo('capture')" data-nav="capture" class="nav-item w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium transition">
+          <span class="flex items-center gap-3">
+            <span class="text-base">⚡</span>
+            <span>Captura Rápida</span>
+          </span>
+          <span id="badge-nav-ideias" class="text-xs px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-500 font-bold">0</span>
+        </button>
+
+        <button type="button" onclick="navigateTo('kanban')" data-nav="kanban" class="nav-item w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium transition">
+          <span class="flex items-center gap-3">
+            <span class="text-base">📋</span>
+            <span>Kanban do Projeto</span>
+          </span>
+          <span id="badge-nav-kanban" class="text-xs px-2 py-0.5 rounded-full bg-zinc-200 dark:bg-surface-800 text-zinc-600 dark:text-zinc-300 font-semibold">0</span>
+        </button>
+
+        <button type="button" onclick="navigateTo('projects')" data-nav="projects" class="nav-item w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium transition">
+          <span class="flex items-center gap-3">
+            <span class="text-base">📁</span>
+            <span>Projetos & Notas</span>
+          </span>
+          <span id="badge-nav-projects" class="text-xs px-2 py-0.5 rounded-full bg-zinc-200 dark:bg-surface-800 text-zinc-600 dark:text-zinc-300 font-semibold">0</span>
+        </button>
+
+        <button type="button" onclick="navigateTo('explore')" data-nav="explore" class="nav-item w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium transition">
+          <span class="flex items-center gap-3">
+            <span class="text-base">🔍</span>
+            <span>Explorar & Filtros</span>
+          </span>
+        </button>
+
+        <button type="button" onclick="navigateTo('archive')" data-nav="archive" class="nav-item w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium transition">
+          <span class="flex items-center gap-3">
+            <span class="text-base">🗄️</span>
+            <span>Arquivo & Lixeira</span>
+          </span>
+          <span id="badge-nav-archive" class="text-xs px-2 py-0.5 rounded-full bg-zinc-200 dark:bg-surface-800 text-zinc-600 dark:text-zinc-400 font-semibold">0</span>
+        </button>
+
+        <div class="pt-3 pb-1 px-3">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Configuração & Dados</p>
+        </div>
+
+        <button type="button" onclick="navigateTo('taxonomy')" data-nav="taxonomy" class="nav-item w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium transition">
+          <span class="flex items-center gap-3">
+            <span class="text-base">🏷️</span>
+            <span>Marcadores & Tags</span>
+          </span>
+        </button>
+
+        <button type="button" onclick="navigateTo('backup')" data-nav="backup" class="nav-item w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium transition">
+          <span class="flex items-center gap-3">
+            <span class="text-base">💾</span>
+            <span>Backup & Exportar</span>
+          </span>
+        </button>
+      </nav>
+    </div>
+
+    <div class="pt-4 border-t border-zinc-200 dark:border-zinc-800 space-y-2">
+      <button
+        type="button"
+        onclick="triggerPwaInstall()"
+        class="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-600 dark:text-indigo-300 text-xs font-bold transition"
+      >
+        <span>📲 Instalar como App</span>
+      </button>
+      <p class="text-[10px] text-center text-zinc-500">100% Offline • Dados salvos localmente</p>
+    </div>
+  </aside>
+
+  <!-- ==================== CONTEÚDO PRINCIPAL ==================== -->
+  <main class="max-w-5xl mx-auto px-3 sm:px-4 pt-3 sm:pt-4 space-y-4">
+
+    <!-- ==================== VIEW 1: CAPTURA RÁPIDA (TELA INICIAL) ==================== -->
+    <section id="view-capture" class="space-y-4">
+      <div class="bg-white dark:bg-surface-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-3.5 sm:p-4 shadow-xs space-y-3">
+        <!-- Seleção de Projeto em 1 Toque -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Projeto Alvo</span>
+            <button
+              type="button"
+              onclick="openProjectModal()"
+              class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
+            >
+              + Novo Projeto
+            </button>
+          </div>
+
+          <div id="capture-project-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            <!-- Renderizado via JS -->
+          </div>
+
+          <!-- Ferramentas Google AI vinculadas ao projeto ativo -->
+          <div id="capture-project-tools" class="flex items-center gap-1.5 flex-wrap pt-0.5">
+            <!-- Renderizado via JS -->
+          </div>
+        </div>
+
+        <!-- Campo de Texto + Ditado por Voz -->
+        <div class="relative">
+          <textarea
+            id="capture-content"
+            rows="4"
+            onpaste="handleCapturePaste(event)"
+            placeholder="Anote uma ideia, prompt, melhoria ou bug (ou cole um print aqui)..."
+            class="w-full rounded-xl bg-zinc-50 dark:bg-surface-950 border border-zinc-200 dark:border-zinc-800 focus:border-indigo-500 dark:focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 p-3.5 pr-12 text-sm sm:text-base leading-relaxed resize-none outline-none transition"
+          ></textarea>
+
+          <button
+            type="button"
+            id="btn-voice-dictation"
+            onclick="toggleVoiceDictation()"
+            title="Ditar anotação por voz"
+            class="absolute bottom-3 right-3 w-9 h-9 rounded-full bg-zinc-200 hover:bg-zinc-300 dark:bg-surface-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 flex items-center justify-center shadow-xs transition"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 01-14 0v-2M12 19v4M8 23h8" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Indicador de Gravação de Voz Ativa -->
+        <div id="voice-status-bar" class="hidden items-center justify-between px-3 py-2 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-500 font-semibold">
+          <span class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
+            <span id="voice-status-text">Ouvindo... Fale sua ideia agora</span>
+          </span>
+          <button type="button" onclick="stopVoiceDictation()" class="underline font-bold">Parar</button>
+        </div>
+
+        <!-- Modelos Rápidos, Print de Tela & Fixar -->
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <label class="shrink-0 px-2.5 py-1.5 rounded-lg bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/25 text-xs font-semibold text-indigo-600 dark:text-indigo-300 cursor-pointer flex items-center gap-1 transition">
+            <span>📷 Print</span>
+            <input type="file" accept="image/*" multiple onchange="handleCaptureImageFiles(event)" class="hidden" />
+          </label>
+          <button
+            id="btn-capture-pin"
+            type="button"
+            onclick="toggleCaptureDraftPin()"
+            class="shrink-0 px-2.5 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 dark:bg-surface-850 dark:hover:bg-surface-800 border border-transparent text-xs font-medium text-zinc-700 dark:text-zinc-300 transition"
+          >
+            📌 Fixar
+          </button>
+          <button type="button" onclick="applyQuickTemplate('prompt')" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 dark:bg-surface-850 dark:hover:bg-surface-800 text-xs font-medium text-zinc-700 dark:text-zinc-300 transition">
+            🤖 Prompt
+          </button>
+          <button type="button" onclick="applyQuickTemplate('melhoria')" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 dark:bg-surface-850 dark:hover:bg-surface-800 text-xs font-medium text-zinc-700 dark:text-zinc-300 transition">
+            ✨ Melhoria
+          </button>
+          <button type="button" onclick="applyQuickTemplate('bug')" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 dark:bg-surface-850 dark:hover:bg-surface-800 text-xs font-medium text-zinc-700 dark:text-zinc-300 transition">
+            🐞 Bug
+          </button>
+        </div>
+
+        <!-- Pré-visualização de Prints Anexados na Captura -->
+        <div id="capture-attachments-preview" class="hidden flex-wrap gap-2 pt-0.5">
+          <!-- Renderizado via JS -->
+        </div>
+
+        <!-- Seção Recolhível de Checklist, Marcadores, Tags e Status Inicial -->
+        <div class="border-t border-zinc-100 dark:border-zinc-800/80 pt-2.5">
+          <button
+            type="button"
+            onclick="toggleCollapsible('capture-extra-options', 'capture-extra-chevron')"
+            class="w-full flex items-center justify-between py-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 transition"
+          >
+            <span class="flex items-center gap-1.5">
+              <span>☑️ Checklist, Marcador & Tags</span>
+              <span id="capture-extra-summary" class="text-[11px] text-indigo-500 font-semibold"></span>
+            </span>
+            <svg id="capture-extra-chevron" class="w-4 h-4 transform transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+
+          <div id="capture-extra-options" class="hidden pt-3 space-y-3">
+            <!-- Subtarefas / Checklist Rápido -->
+            <div>
+              <label class="block text-[11px] font-medium text-zinc-500 dark:text-zinc-400 mb-1">Checklist / Passos de execução</label>
+              <div class="flex items-center gap-1.5">
+                <input
+                  id="capture-checklist-input"
+                  type="text"
+                  onkeydown="if(event.key==='Enter'){event.preventDefault();addCaptureChecklistItem();}"
+                  placeholder="Ex: Testar system prompt no AI Studio..."
+                  class="flex-1 rounded-xl bg-zinc-50 dark:bg-surface-950 border border-zinc-200 dark:border-zinc-800 px-3 py-2 text-xs outline-none focus:border-indigo-500"
+                />
+                <button
+                  type="button"
+                  onclick="addCaptureChecklistItem()"
+                  class="px-3 py-2 rounded-xl bg-zinc-200 dark:bg-surface-800 text-xs font-semibold hover:bg-indigo-600 hover:text-white transition"
+                >
+                  + Passo
+                </button>
+              </div>
+              <div id="capture-checklist-list" class="space-y-1.5 mt-2">
+                <!-- Renderizado via JS -->
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-medium text-zinc-500 dark:text-zinc-400 mb-1">Título curto (opcional — gerado automaticamente se vazio)</label>
+              <input
+                id="capture-title"
+                type="text"
+                placeholder="Ex: Melhorar prompt de extração JSON"
+                class="w-full rounded-xl bg-zinc-50 dark:bg-surface-950 border border-zinc-200 dark:border-zinc-800 px-3 py-2 text-xs outline-none focus:border-indigo-500"
+              />
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-medium text-zinc-500 dark:text-zinc-400 mb-1.5">Marcador</label>
+              <div id="capture-marker-pills" class="flex items-center gap-1.5 flex-wrap">
+                <!-- Renderizado via JS -->
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-medium text-zinc-500 dark:text-zinc-400 mb-1">Tags (separadas por vírgula)</label>
+              <input
+                id="capture-tags"
+                type="text"
+                placeholder="Ex: rag, prompt, voz, api"
+                class="w-full rounded-xl bg-zinc-50 dark:bg-surface-950 border border-zinc-200 dark:border-zinc-800 px-3 py-2 text-xs outline-none focus:border-indigo-500"
+              />
+              <div id="capture-suggested-tags" class="flex items-center gap-1 flex-wrap mt-1.5">
+                <!-- Renderizado via JS -->
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-medium text-zinc-500 dark:text-zinc-400 mb-1.5">Destino inicial no Kanban</label>
+              <div class="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  id="btn-status-ideias"
+                  onclick="setCaptureInitialStatus('ideias')"
+                  class="py-2 px-3 rounded-xl border text-xs font-semibold transition"
+                >
+                  💡 Ideias (Entrada)
+                </button>
+                <button
+                  type="button"
+                  id="btn-status-aceitas"
+                  onclick="setCaptureInitialStatus('aceitas')"
+                  class="py-2 px-3 rounded-xl border text-xs font-semibold transition"
+                >
+                  🎯 Já Aceita
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Botão Principal de Salvar -->
+        <div class="flex items-center gap-2 pt-1">
+          <button
+            type="button"
+            onclick="saveQuickCapture()"
+            class="flex-1 py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white font-bold text-sm shadow-sm flex items-center justify-center gap-2 transition"
+          >
+            <span>✓ Salvar Anotação</span>
+          </button>
+
+          <button
+            type="button"
+            onclick="navigateTo('kanban')"
+            class="py-3 px-3.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 dark:bg-surface-850 dark:hover:bg-surface-800 text-xs font-bold transition"
+          >
+            Kanban ➔
+          </button>
+        </div>
+      </div>
+
+      <!-- Últimas Anotações Capturadas -->
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between px-1">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+            Últimas Anotações (<span id="recent-notes-count">0</span>)
+          </h2>
+          <button type="button" onclick="navigateTo('kanban')" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
+            Ver quadro completo
+          </button>
+        </div>
+
+        <div id="recent-captures-list" class="space-y-2.5">
+          <!-- Renderizado via JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: KANBAN SIMPLES (4 COLUNAS) ==================== -->
+    <section id="view-kanban" class="hidden space-y-3">
+      <!-- Barra Recolhível de Filtros do Kanban -->
+      <div class="bg-white dark:bg-surface-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-3">
+        <button
+          type="button"
+          onclick="toggleCollapsible('kanban-filters-panel', 'kanban-filter-chevron')"
+          class="w-full flex items-center justify-between text-xs font-bold text-zinc-700 dark:text-zinc-200"
+        >
+          <span class="flex items-center gap-2">
+            <span>🎛️ Filtros do Quadro</span>
+            <span id="kanban-active-filter-badge" class="hidden px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-500 text-[10px]">Ativos</span>
+          </span>
+          <svg id="kanban-filter-chevron" class="w-4 h-4 transform transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </button>
+
+        <div id="kanban-filters-panel" class="hidden pt-3 space-y-2.5">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <select id="kanban-project-filter" onchange="renderKanban()" class="rounded-xl bg-zinc-50 dark:bg-surface-950 border border-zinc-200 dark:border-zinc-800 px-3 py-2 text-xs outline-none"></select>
+            <select id="kanban-tool-filter" onchange="renderKanban()" class="rounded-xl bg-zinc-50 dark:bg-surface-950 border border-zinc-200 dark:border-zinc-800 px-3 py-2 text-xs outline-none"></select>
+            <select id="kanban-marker-filter" onchange="renderKanban()" class="rounded-xl bg-zinc-50 dark:bg-surface-950 border border-zinc-200 dark:border-zinc-800 px-3 py-2 text-xs outline-none"></select>
+          </div>
+          <div class="flex items-center gap-2">
+            <input
+              id="kanban-search-input"
+              type="text"
+              oninput="renderKanban()"
+              placeholder="Filtrar texto ou #tag..."
+              class="flex-1 rounded-xl bg-zinc-50 dark:bg-surface-950 border border-zinc-200 dark:border-zinc-800 px-3 py-2 text-xs outline-none focus:border-indigo-500"
+            />
+            <button type="button" onclick="clearKanbanFilters()" class="px-3 py-2 rounded-xl bg-zinc-100 dark:bg-surface-850 text-xs font-semibold">
+              Limpar
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Seletor Rápido de Etapa no Mobile -->
+      <div id="kanban-mobile-tabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar md:hidden">
+        <!-- Renderizado via JS -->
+      </div>
+
+      <!-- Grid das 4 Colunas do Kanban -->
+      <div id="kanban-board" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+        <!-- Renderizado via JS -->
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: PROJETOS & BLOCO DE NOTAS ==================== -->
+    <section id="view-projects" class="hidden space-y-3">
+      <div class="flex items-center justify-between">
+        <p class="text-xs text-zinc-500 dark:text-zinc-400">Cada projeto possui ferramentas Google AI e bloco de notas.</p>
+        <button
+          type="button"
+          onclick="openProjectModal()"
+          class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-xs transition"
+        >
+          + Novo Projeto
+        </button>
+      </div>
+
+      <div id="projects-list" class="space-y-3">
+        <!-- Renderizado via JS -->
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: EXPLORAR & FILTROS AVANÇADOS ==================== -->
+    <section id="view-explore" class="hidden space-y-3">
+      <div class="bg-white dark:bg-surface-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-3.5 space-y-3">
+        <div class="flex items-center gap-2">
+          <input
+            id="explore-search"
+            type="text"
+            oninput="renderExplore()"
+            placeholder="Buscar em todas as ideias, prompts, notas e tags..."
+            class="flex-1 rounded-xl bg-zinc-50 dark:bg-surface-950 border border-zinc-200 dark:border-zinc-800 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500"
+          />
+        </div>
+
+        <button
+          type="button"
+          onclick="toggleCollapsible('explore-filters-panel', 'explore-filter-chevron')"
+          class="w-full flex items-center justify-between text-xs font-semibold text-zinc-600 dark:text-zinc-400 pt-1"
+        >
+          <span>🎛️ Filtros Combinados (Projeto, Ferramenta, Marcador, Tag)</span>
+          <svg id="explore-filter-chevron" class="w-4 h-4 transform transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </button>
+
+        <div id="explore-filters-panel" class="hidden pt-2 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+          <select id="exp-filter-project" onchange="renderExplore()" class="rounded-xl bg-zinc-50 dark:bg-surface-950 border border-zinc-200 dark:border-zinc-800 px-3 py-2 text-xs outline-none"></select>
+          <select id="exp-filter-tool" onchange="renderExplore()" class="rounded-xl bg-zinc-50 dark:bg-surface-950 border border-zinc-200 dark:border-zinc-800 px-3 py-2 text-xs outline-none"></select>
+          <select id="exp-filter-marker" onchange="renderExplore()" class="rounded-xl bg-zinc-50 dark:bg-surface-950 border border-zinc-200 dark:border-zinc-800 px-3 py-2 text-xs outline-none"></select>
+          <select id="exp-filter-status" onchange="renderExplore()" class="rounded-xl bg-zinc-50 dark:bg-surface-950 border border-zinc-200 dark:border-zinc-800 px-3 py-2 text-xs outline-none">
+            <option value="">Todas as Etapas</option>
+            <option value="ideias">💡 Ideias</option>
+            <option value="aceitas">🎯 Aceitas</option>
+            <option value="progresso">⚡ Em progresso</option>
+            <option value="concluido">✅ Concluído</option>
+          </select>
+          <select id="exp-filter-tag" onchange="renderExplore()" class="rounded-xl bg-zinc-50 dark:bg-surface-950 border border-zinc-200 dark:border-zinc-800 px-3 py-2 text-xs outline-none"></select>
+          <button type="button" onclick="clearExploreFilters()" class="rounded-xl bg-zinc-100 dark:bg-surface-850 px-3 py-2 text-xs font-semibold">
+            Limpar Filtros
+          </button>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between px-1">
+        <span class="text-xs font-bold text-zinc-500"><span id="explore-results-count">0</span> resultado(s)</span>
+        <button type="button" onclick="copyFilteredExploreForAI()" class="px-3 py-1.5 rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 text-xs font-bold">
+          🤖 Copiar Filtrados p/ IA
+        </button>
+      </div>
+
+      <div id="explore-results-list" class="space-y-2.5">
+        <!-- Renderizado via JS -->
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 5: MARCADORES, TAGS & FERRAMENTAS ==================== -->
+    <section id="view-taxonomy" class="hidden space-y-4">
+      <!-- Marcadores -->
+      <div class="bg-white dark:bg-surface-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 space-y-3">
+        <h3 class="text-sm font-bold">🎨 Marcadores Personalizados</h3>
+        <div class="flex items-center gap-2">
+          <input id="new-marker-color" type="color" value="#6366f1" class="w-10 h-10 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-transparent cursor-pointer shrink-0" />
+          <input id="new-marker-name" type="text" placeholder="Nome do marcador (ex: Arquitetura)" class="flex-1 rounded-xl bg-zinc-50 dark:bg-surface-950 border border-zinc-200 dark:border-zinc-800 px-3 py-2 text-xs outline-none" />
+          <button type="button" onclick="addNewMarker()" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold shrink-0">
+            + Criar
+          </button>
+        </div>
+        <div id="taxonomy-markers-list" class="flex flex-wrap gap-2 pt-1">
+          <!-- Renderizado via JS -->
+        </div>
+      </div>
+
+      <!-- Tags Ativas -->
+      <div class="bg-white dark:bg-surface-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 space-y-3">
+        <h3 class="text-sm font-bold">#️⃣ Tags em Uso</h3>
+        <p class="text-xs text-zinc-500">Toque para renomear ou remover uma tag em todos os cards.</p>
+        <div id="taxonomy-tags-list" class="flex flex-wrap gap-2">
+          <!-- Renderizado via JS -->
+        </div>
+      </div>
+
+      <!-- Ferramentas Google AI -->
+      <div class="bg-white dark:bg-surface-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 space-y-3">
+        <h3 class="text-sm font-bold">🤖 Ferramentas & Ambientes de IA</h3>
+        <div class="flex items-center gap-2">
+          <input id="new-tool-name" type="text" placeholder="Adicionar ferramenta (ex: Jules, Vertex AI...)" class="flex-1 rounded-xl bg-zinc-50 dark:bg-surface-950 border border-zinc-200 dark:border-zinc-800 px-3 py-2 text-xs outline-none" />
+          <button type="button" onclick="addNewCustomTool()" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold shrink-0">
+            + Adicionar
+          </button>
+        </div>
+        <div id="taxonomy-tools-list" class="flex flex-wrap gap-2">
+          <!-- Renderizado via JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 6: BACKUP & EXPORTAR ==================== -->
+    <section id="view-backup" class="hidden space-y-4">
+      <div class="bg-white dark:bg-surface-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 space-y-4">
+        <div>
+          <h3 class="text-sm font-bold">📤 Resgatar para PC / IA (Markdown)</h3>
+          <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">Ideal para colar no Gemini, AI Studio ou subir como fonte no NotebookLM.</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">
+            <button type="button" onclick="copyAllForAI()" class="py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition">
+              📋 Copiar Tudo Formatado p/ IA
+            </button>
+            <button type="button" onclick="exportAllMarkdown()" class="py-3 px-4 rounded-xl bg-zinc-100 hover:bg-zinc-200 dark:bg-surface-850 dark:hover:bg-surface-800 text-xs font-bold transition">
+              ⬇️ Baixar Arquivo (.MD)
+            </button>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-zinc-200 dark:border-zinc-800">
+          <h3 class="text-sm font-bold">💾 Backup Completo do App (.JSON)</h3>
+          <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">Salva todos os projetos, notas, checklists, prints e configurações para restaurar em outro aparelho.</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">
+            <button type="button" onclick="exportBackupJson()" class="py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
+              ⬇️ Exportar Backup (.JSON)
+            </button>
+            <label class="py-3 px-4 rounded-xl bg-zinc-100 hover:bg-zinc-200 dark:bg-surface-850 dark:hover:bg-surface-800 text-xs font-bold text-center cursor-pointer transition">
+              ⬆️ Importar Backup (.JSON)
+              <input type="file" accept=".json,application/json" onchange="importBackupJson(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
+          <span class="text-xs text-zinc-500">Deseja limpar tudo e restaurar exemplos?</span>
+          <button
+            type="button"
+            onclick="confirmResetDemoData()"
+            class="text-xs font-semibold text-red-500 hover:underline"
+          >
+            Resetar dados iniciais
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 7: ARQUIVO & LIXEIRA ==================== -->
+    <section id="view-archive" class="hidden space-y-4">
+      <div class="bg-white dark:bg-surface-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-3.5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="grid grid-cols-2 gap-1.5 flex-1">
+            <button
+              type="button"
+              id="btn-archive-tab-archived"
+              onclick="switchArchiveTab('archived')"
+              class="py-2 px-3 rounded-xl text-xs font-semibold border transition"
+            >
+              📦 Arquivados (<span id="count-archived-items">0</span>)
+            </button>
+            <button
+              type="button"
+              id="btn-archive-tab-trash"
+              onclick="switchArchiveTab('trash')"
+              class="py-2 px-3 rounded-xl text-xs font-semibold border transition"
+            >
+              🗑️ Lixeira (<span id="count-trashed-items">0</span>)
+            </button>
+          </div>
+
+          <button
+            id="btn-empty-trash"
+            type="button"
+            onclick="confirmEmptyTrash()"
+            class="hidden px-3 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-500 text-xs font-semibold shrink-0 transition"
+          >
+            Esvaziar
+          </button>
+        </div>
+
+        <p id="archive-tab-desc" class="text-xs text-zinc-500 dark:text-zinc-400">
+          Itens concluídos ou pausados guardados fora do quadro principal.
+        </p>
+      </div>
+
+      <div id="archive-items-list" class="space-y-2.5">
+        <!-- Renderizado via JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL: EDITAR / DETALHES DO CARD (NOTA / KANBAN) ==================== -->
+  <div id="modal-item" onclick="if(event.target === this) closeModal('modal-item')" class="fixed inset-0 z-50 bg-black/75 overflow-y-auto hidden items-start sm:items-center justify-center p-3 pt-4 pb-32 sm:p-4">
+    <div class="bg-white dark:bg-surface-900 border border-zinc-200 dark:border-zinc-800 w-full max-w-lg rounded-2xl p-4 sm:p-5 space-y-3.5 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800 pb-2.5">
+        <div class="flex items-center gap-2">
+          <h3 class="text-sm font-bold">Editar Anotação / Card</h3>
+          <button
+            id="btn-edit-item-pin"
+            type="button"
+            onclick="toggleEditItemPin()"
+            class="px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition"
+          >
+            📌 Fixar
+          </button>
+        </div>
+        <button type="button" onclick="closeModal('modal-item')" class="p-2 rounded-lg text-zinc-400 hover:bg-zinc-100 dark:hover:bg-surface-800">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <input type="hidden" id="edit-item-id" />
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-[11px] font-medium text-zinc-500 mb-1">Projeto</label>
+          <select id="edit-item-project" class="w-full rounded-xl bg-zinc-50 dark:bg-surface-950 border border-zinc-200 dark:border-zinc-800 px-2.5 py-2 text-xs font-medium outline-none"></select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-medium text-zinc-500 mb-1">Etapa Kanban</label>
+          <select id="edit-item-status" class="w-full rounded-xl bg-zinc-50 dark:bg-surface-950 border border-zinc-200 dark:border-zinc-800 px-2.5 py-2 text-xs font-medium outline-none">
+            <option value="ideias">💡 Ideias</option>
+            <option value="aceitas">🎯 Aceitas</option>
+            <option value="progresso">⚡ Em progresso</option>
+            <option value="concluido">✅ Concluído</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-medium text-zinc-500 mb-1">Título</label>
+        <input id="edit-item-title" type="text" class="w-full rounded-xl bg-zinc-50 dark:bg-surface-950 border border-zinc-200 dark:border-zinc-800 px-3 py-2 text-sm font-medium outline-none focus:border-indigo-500" />
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-medium text-zinc-500 mb-1">Conteúdo / Detalhes / Prompt</label>
+        <textarea id="edit-item-content" rows="4" onpaste="handleEditItemPaste(event)" class="w-full rounded-xl bg-zinc-50 dark:bg-surface-950 border border-zinc-200 dark:border-zinc-800 p-3 text-xs sm:text-sm leading-relaxed outline-none focus:border-indigo-500"></textarea>
+      </div>
+
+      <!-- Checklist dentro do Modal de Edição -->
+      <div class="bg-zinc-50 dark:bg-surface-950 border border-zinc-200/80 dark:border-zinc-800 rounded-xl p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <label class="text-[11px] font-semibold text-zinc-600 dark:text-zinc-300">☑️ Checklist / Subtarefas</label>
+          <span id="edit-checklist-progress-label" class="text-[11px] font-mono text-indigo-500">0/0</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <input
+            id="edit-checklist-input"
+            type="text"
+            onkeydown="if(event.key==='Enter'){event.preventDefault();addEditChecklistItem();}"
+            placeholder="Adicionar passo de execução..."
+            class="flex-1 rounded-lg bg-white dark:bg-surface-900 border border-zinc-200 dark:border-zinc-800 px-2.5 py-1.5 text-xs outline-none focus:border-indigo-500"
+          />
+          <button type="button" onclick="addEditChecklistItem()" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold">
+            +
+          </button>
+        </div>
+        <div id="edit-item-checklist" class="space-y-1.5 max-h-40 overflow-y-auto">
+          <!-- Renderizado via JS -->
+        </div>
+      </div>
+
+      <!-- Prints de Tela / Imagens dentro do Modal de Edição -->
+      <div class="bg-zinc-50 dark:bg-surface-950 border border-zinc-200/80 dark:border-zinc-800 rounded-xl p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <label class="text-[11px] font-semibold text-zinc-600 dark:text-zinc-300">📷 Prints de Tela & Imagens</label>
+          <label class="px-2.5 py-1 rounded-lg bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 text-[11px] font-semibold cursor-pointer hover:bg-indigo-500/25 transition">
+            + Anexar Imagem
+            <input type="file" accept="image/*" multiple onchange="handleEditItemImageFiles(event)" class="hidden" />
+          </label>
+        </div>
+        <div id="edit-item-attachments" class="flex flex-wrap gap-2">
+          <!-- Renderizado via JS -->
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-[11px] font-medium text-zinc-500 mb-1">Marcador</label>
+          <select id="edit-item-marker" class="w-full rounded-xl bg-zinc-50 dark:bg-surface-950 border border-zinc-200 dark:border-zinc-800 px-2.5 py-2 text-xs outline-none"></select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-medium text-zinc-500 mb-1">Tags (vírgula)</label>
+          <input id="edit-item-tags" type="text" placeholder="prompt, rag, voz" class="w-full rounded-xl bg-zinc-50 dark:bg-surface-950 border border-zinc-200 dark:border-zinc-800 px-3 py-2 text-xs outline-none" />
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-100 dark:border-zinc-800">
+        <div class="flex items-center gap-1">
+          <button type="button" onclick="trashCurrentEditingItem()" class="px-2.5 py-2 rounded-xl text-xs font-semibold text-red-500 hover:bg-red-500/10 transition">
+            🗑️ Lixeira
+          </button>
+          <button type="button" onclick="archiveCurrentEditingItem()" class="px-2.5 py-2 rounded-xl text-xs font-semibold text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 transition">
+            📦 Arquivar
+          </button>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="copyCurrentEditingItemPrompt()" class="px-3 py-2 rounded-xl bg-zinc-100 dark:bg-surface-850 text-xs font-semibold transition">
+            📋 Copiar
+          </button>
+          <button type="button" onclick="saveEditedItem()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">
+            Salvar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CRIAR / EDITAR PROJETO ==================== -->
+  <div id="modal-project" onclick="if(event.target === this) closeModal('modal-project')" class="fixed inset-0 z-50 bg-black/75 overflow-y-auto hidden items-start sm:items-center justify-center p-3 pt-4 pb-32 sm:p-4">
+    <div class="bg-white dark:bg-surface-900 border border-zinc-200 dark:border-zinc-800 w-full max-w-md rounded-2xl p-4 sm:p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800 pb-2.5">
+        <h3 id="modal-project-title" class="text-sm font-bold">Novo Projeto</h3>
+        <button type="button" onclick="closeModal('modal-project')" class="p-2 rounded-lg text-zinc-400 hover:bg-zinc-100 dark:hover:bg-surface-800">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <input type="hidden" id="project-modal-id" />
+
+      <div>
+        <label class="block text-xs font-medium text-zinc-500 mb-1">Nome do Projeto *</label>
+        <input id="project-modal-name" type="text" placeholder="Ex: Agente de Estudos NotebookLM" class="w-full rounded-xl bg-zinc-50 dark:bg-surface-950 border border-zinc-200 dark:border-zinc-800 px-3 py-2.5 text-sm outline-none focus:border-indigo-500" />
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-zinc-500 mb-1">Objetivo / Descrição curta</label>
+        <input id="project-modal-desc" type="text" placeholder="Ex: Automação de resumos e prompts estruturados" class="w-full rounded-xl bg-zinc-50 dark:bg-surface-950 border border-zinc-200 dark:border-zinc-800 px-3 py-2.5 text-xs outline-none focus:border-indigo-500" />
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-zinc-500 mb-1.5">Ferramentas Google AI usadas neste projeto</label>
+        <div id="project-modal-tools" class="flex flex-wrap gap-1.5">
+          <!-- Renderizado via JS -->
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-zinc-500 mb-1">Cor de Identificação</label>
+        <div class="flex items-center gap-3">
+          <input id="project-modal-color" type="color" value="#6366f1" class="w-10 h-10 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-transparent cursor-pointer" />
+          <span class="text-xs text-zinc-500">Destaque visual nas abas e cards</span>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-zinc-100 dark:border-zinc-800">
+        <button type="button" onclick="closeModal('modal-project')" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-zinc-500">
+          Cancelar
+        </button>
+        <button type="button" onclick="saveProjectModal()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">
+          Salvar Projeto
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CONFIRMAÇÃO PERSONALIZADA (SEM CONFIRM NATIVO) ==================== -->
+  <div id="modal-confirm" onclick="if(event.target === this) closeModal('modal-confirm')" class="fixed inset-0 z-50 bg-black/75 overflow-y-auto hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-surface-900 border border-zinc-200 dark:border-zinc-800 w-full max-w-sm rounded-2xl p-5 space-y-4 shadow-2xl">
+      <h3 id="confirm-modal-title" class="text-sm font-bold">Confirmar ação</h3>
+      <p id="confirm-modal-message" class="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed"></p>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('modal-confirm')" class="px-3.5 py-2 rounded-xl bg-zinc-100 dark:bg-surface-850 text-xs font-semibold">
+          Cancelar
+        </button>
+        <button type="button" id="confirm-modal-btn" class="px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold">
+          Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: GUIA DE INSTALAÇÃO PWA ==================== -->
+  <div id="modal-pwa" onclick="if(event.target === this) closeModal('modal-pwa')" class="fixed inset-0 z-50 bg-black/75 overflow-y-auto hidden items-start sm:items-center justify-center p-3 pt-6 pb-28">
+    <div class="bg-white dark:bg-surface-900 border border-zinc-200 dark:border-zinc-800 w-full max-w-md rounded-2xl p-5 space-y-3.5 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold">📲 Adicionar à Tela Inicial do Celular</h3>
+        <button type="button" onclick="closeModal('modal-pwa')" class="p-1.5 rounded-lg text-zinc-400">✕</button>
+      </div>
+      <div class="text-xs text-zinc-600 dark:text-zinc-300 space-y-2 leading-relaxed">
+        <p><strong>No Android (Chrome):</strong> Toque nos <strong>3 pontinhos (⋮)</strong> no canto superior direito do navegador e selecione <strong>"Adicionar à tela inicial"</strong> ou <strong>"Instalar aplicativo"</strong>.</p>
+        <p><strong>No iPhone (Safari):</strong> Toque no botão <strong>Compartilhar</strong> na barra inferior e escolha <strong>"Adicionar à Tela de Início"</strong>.</p>
+        <p class="text-[11px] text-zinc-500 pt-1">Nota: Se você abriu o arquivo direto da pasta Downloads, suba-o em um link HTTPS gratuito (como Netlify Drop ou Google Sites) para o Chrome liberar o ícone nativo.</p>
+      </div>
+      <button type="button" onclick="closeModal('modal-pwa')" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">
+        Entendi
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL LIGHTBOX DE PRINT / IMAGEM ==================== -->
+  <div id="modal-lightbox" onclick="if(event.target === this) closeModal('modal-lightbox')" class="fixed inset-0 z-50 bg-black/90 overflow-y-auto hidden items-center justify-center p-4">
+    <div class="max-w-3xl w-full flex flex-col items-center gap-3">
+      <div class="w-full flex items-center justify-between text-white">
+        <span id="lightbox-caption" class="text-xs font-medium truncate opacity-80">Print anexado</span>
+        <button type="button" onclick="closeModal('modal-lightbox')" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-semibold">
+          Fechar ✕
+        </button>
+      </div>
+      <img id="lightbox-img" src="" alt="Visualização do anexo" class="max-h-[78dvh] w-auto rounded-2xl border border-white/15 shadow-2xl object-contain" />
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION COM DESFAZER (UNDO) ==================== -->
+  <div
+    id="toast-container"
+    class="fixed top-16 left-1/2 transform -translate-x-1/2 z-50 pointer-events-none transition-all duration-300 opacity-0 -translate-y-2 max-w-[92vw]"
+  >
+    <div id="toast-box" class="pointer-events-auto px-4 py-2.5 rounded-full bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs font-semibold shadow-xl flex items-center gap-2.5 border border-white/10">
+      <span id="toast-icon">✓</span>
+      <span id="toast-text" class="truncate">Ação concluída</span>
+      <button
+        id="toast-undo-btn"
+        type="button"
+        onclick="performUndo()"
+        class="hidden px-2.5 py-0.5 rounded-full bg-indigo-500 text-white text-[11px] font-bold hover:bg-indigo-400 shrink-0 transition"
+      >
+        ↩ Desfazer
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== LÓGICA DO APLICATIVO ==================== -->
+  <script>
+    // -------------------------------------------------------------------------
+    // 1. CONSTANTES, DADOS INICIAIS & MANIFESTO PWA DINÂMICO
+    // -------------------------------------------------------------------------
+    const STORAGE_KEY = 'ai_flow_notes_v2';
+    const LEGACY_STORAGE_KEY = 'ai_flow_notes_v1';
+
+    const STAGES = [
+      { id: 'ideias', label: 'Ideias', icon: '💡', color: '#6366f1' },
+      { id: 'aceitas', label: 'Aceitas', icon: '🎯', color: '#10b981' },
+      { id: 'progresso', label: 'Em progresso', icon: '⚡', color: '#f59e0b' },
+      { id: 'concluido', label: 'Concluído', icon: '✅', color: '#3b82f6' }
+    ];
+
+    const DEFAULT_STATE = {
+      theme: 'dark',
+      selectedCaptureProjectId: 'proj_1',
+      selectedCaptureMarkerId: 'm_prompt',
+      captureInitialStatus: 'ideias',
+      tools: [
+        'Antigravity',
+        'AI Studio',
+        'Gemini Web',
+        'Gemini App',
+        'NotebookLM',
+        'Firebase / IDX',
+        'Gems / Workspace'
+      ],
+      markers: [
+        { id: 'm_prompt', name: 'Prompt', color: '#8b5cf6' },
+        { id: 'm_ux', name: 'UI/UX', color: '#ec4899' },
+        { id: 'm_urgente', name: 'Urgente', color: '#ef4444' },
+        { id: 'm_integracao', name: 'Integração', color: '#06b6d4' },
+        { id: 'm_bug', name: 'Bug', color: '#f97316' }
+      ],
+      projects: [
+        {
+          id: 'proj_1',
+          name: 'Workspace Antigravity',
+          description: 'Agentes, automações e refinamento de prompts de sistema',
+          tools: ['Antigravity', 'AI Studio', 'Gemini Web'],
+          color: '#6366f1',
+          freeNotes: 'Ideia central: manter prompts modulares e testar temperatura 0.2 no AI Studio antes de aplicar no fluxo principal.',
+          archived: false,
+          deletedAt: null
+        },
+        {
+          id: 'proj_2',
+          name: 'Base de Conhecimento NotebookLM',
+          description: 'Curadoria de fontes e guias de estudo com IA',
+          tools: ['NotebookLM', 'Gemini App'],
+          color: '#10b981',
+          freeNotes: 'Exportar notas consolidadas em Markdown toda sexta-feira para alimentar o caderno de pesquisa.',
+          archived: false,
+          deletedAt: null
+        }
+      ],
+      items: [
+        {
+          id: 'item_demo_1',
+          projectId: 'proj_1',
+          title: 'Estruturar system prompt com saída JSON estrita',
+          content: 'Adicionar exemplos few-shot no AI Studio para evitar que o modelo adicione texto explicativo fora do bloco JSON.',
+          status: 'aceitas',
+          markerId: 'm_prompt',
+          tags: ['json', 'system-prompt', 'ai-studio'],
+          pinned: true,
+          checklist: [
+            { id: 'chk_1', text: 'Definir schema de resposta', done: true },
+            { id: 'chk_2', text: 'Testar com 3 entradas complexas no AI Studio', done: false }
+          ],
+          attachments: [],
+          archived: false,
+          deletedAt: null,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        },
+        {
+          id: 'item_demo_2',
+          projectId: 'proj_2',
+          title: 'Criar roteiro de perguntas críticas para o NotebookLM',
+          content: 'Pedir para cruzar contradições entre os documentos enviados e listar lacunas de informação.',
+          status: 'ideias',
+          markerId: 'm_integracao',
+          tags: ['pesquisa', 'fontes'],
+          pinned: false,
+          checklist: [],
+          attachments: [],
+          archived: false,
+          deletedAt: null,
+          createdAt: new Date(Date.now() - 3600000).toISOString(),
+          updatedAt: new Date(Date.now() - 3600000).toISOString()
+        }
+      ]
+    };
+
+    // Injeta Manifesto PWA dinâmico para permitir instalação em HTTPS
+    (function setupDynamicManifest() {
+      try {
+        const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="42" fill="#4f46e5"/><text x="96" y="122" font-family="sans-serif" font-weight="800" font-size="84" fill="#ffffff" text-anchor="middle">AI</text></svg>`;
+        const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+        const manifest = {
+          name: 'AI Flow Notes',
+          short_name: 'AI Notes',
+          start_url: '.',
+          display: 'standalone',
+          background_color: '#09090b',
+          theme_color: '#4f46e5',
+          icons: [{ src: iconUrl, sizes: '192x192', type: 'image/svg+xml' }]
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = URL.createObjectURL(blob);
+        document.head.appendChild(link);
+      } catch (e) {
+        // Ignora se bloqueado por CSP
+      }
+    })();
+
+    let deferredInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+    });
+
+    function triggerPwaInstall() {
+      toggleNavDrawer(false);
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        deferredInstallPrompt.userChoice.finally(() => {
+          deferredInstallPrompt = null;
+        });
+      } else {
+        const modal = document.getElementById('modal-pwa');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. ESTADO GLOBAL, MIGRAÇÃO & DESFAZER (UNDO)
+    // -------------------------------------------------------------------------
+    let appState = loadState();
+    let currentView = 'capture';
+    let currentArchiveTab = 'archived';
+    let kanbanMobileStage = 'all';
+    let draggedItemId = null;
+
+    // Estado temporário da Captura Rápida
+    let captureDraftPinned = false;
+    let captureDraftChecklist = [];
+    let captureDraftAttachments = [];
+
+    // Estado temporário do Modal de Edição
+    let editingPinned = false;
+    let editingChecklist = [];
+    let editingAttachments = [];
+
+    // Estado temporário do Modal de Projeto
+    let projectModalSelectedTools = [];
+
+    // Snapshot para Desfazer (Undo)
+    let undoSnapshot = null;
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
+        if (!saved) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        const parsed = JSON.parse(saved);
+        const merged = {
+          ...JSON.parse(JSON.stringify(DEFAULT_STATE)),
+          ...parsed
+        };
+        merged.items = (merged.items || []).map(it => ({
+          pinned: false,
+          checklist: [],
+          attachments: [],
+          archived: false,
+          deletedAt: null,
+          ...it
+        }));
+        merged.projects = (merged.projects || []).map(pr => ({
+          archived: false,
+          deletedAt: null,
+          freeNotes: '',
+          tools: [],
+          ...pr
+        }));
+        return merged;
+      } catch (err) {
+        console.error('Erro ao carregar dados locais:', err);
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        updateNavBadges();
+      } catch (err) {
+        if (err && err.name === 'QuotaExceededError') {
+          showToast('Armazenamento cheio! Remova alguns prints da Lixeira.', 'error');
+        } else {
+          showToast('Erro ao salvar no armazenamento local.', 'error');
+        }
+      }
+    }
+
+    function recordUndoSnapshot() {
+      try {
+        undoSnapshot = JSON.stringify(appState);
+      } catch (e) {
+        undoSnapshot = null;
+      }
+    }
+
+    function performUndo() {
+      if (!undoSnapshot) return;
+      try {
+        appState = JSON.parse(undoSnapshot);
+        undoSnapshot = null;
+        saveState();
+        refreshCurrentView();
+        showToast('Ação desfeita!', 'success', false);
+      } catch (e) {
+        showToast('Não foi possível desfazer.', 'error');
+      }
+    }
+
+    function refreshCurrentView() {
+      if (currentView === 'capture') renderCaptureView();
+      if (currentView === 'kanban') { populateFilterSelects(); renderKanban(); }
+      if (currentView === 'projects') renderProjectsView();
+      if (currentView === 'explore') { populateFilterSelects(); renderExplore(); }
+      if (currentView === 'taxonomy') renderTaxonomyView();
+      if (currentView === 'archive') renderArchiveView();
+    }
+
+    function getActiveProjects() {
+      return appState.projects.filter(p => !p.archived && !p.deletedAt);
+    }
+
+    function getActiveItems() {
+      const activeProjIds = new Set(getActiveProjects().map(p => p.id));
+      return appState.items.filter(i => !i.archived && !i.deletedAt && activeProjIds.has(i.projectId));
+    }
+
+    function sortWithPinnedFirst(items) {
+      return [...items].sort((a, b) => {
+        const pinDiff = (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0);
+        if (pinDiff !== 0) return pinDiff;
+        return new Date(b.updatedAt || b.createdAt) - new Date(a.updatedAt || a.createdAt);
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. NAVEGAÇÃO, TEMA E UTILITÁRIOS DE INTERFACE
+    // -------------------------------------------------------------------------
+    function applyTheme() {
+      const isDark = appState.theme !== 'light';
+      document.documentElement.classList.toggle('dark', isDark);
+      const btn = document.getElementById('btn-theme-toggle');
+      if (btn) btn.textContent = isDark ? '☀️' : '🌙';
+    }
+
+    function toggleTheme() {
+      appState.theme = appState.theme === 'light' ? 'dark' : 'light';
+      applyTheme();
+      saveState();
+    }
+
+    function toggleNavDrawer(forceState) {
+      const drawer = document.getElementById('nav-drawer');
+      const backdrop = document.getElementById('nav-backdrop');
+      const isOpen = !drawer.classList.contains('hidden');
+      const shouldOpen = typeof forceState === 'boolean' ? forceState : !isOpen;
+
+      if (shouldOpen) {
+        drawer.classList.remove('hidden');
+        drawer.classList.add('flex');
+        backdrop.classList.remove('hidden');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        drawer.classList.add('hidden');
+        drawer.classList.remove('flex');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    function navigateTo(viewName) {
+      currentView = viewName;
+      toggleNavDrawer(false);
+
+      const views = ['capture', 'kanban', 'projects', 'explore', 'taxonomy', 'backup', 'archive'];
+      views.forEach(v => {
+        const sec = document.getElementById(`view-${v}`);
+        if (sec) sec.classList.toggle('hidden', v !== viewName);
+      });
+
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        const active = btn.getAttribute('data-nav') === viewName;
+        btn.className = `nav-item w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium transition ${
+          active
+            ? 'bg-indigo-600 text-white font-bold shadow-xs'
+            : 'text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-surface-850'
+        }`;
+      });
+
+      const quickCaptureBtn = document.getElementById('btn-header-quick-capture');
+      if (quickCaptureBtn) {
+        quickCaptureBtn.classList.toggle('hidden', viewName === 'capture');
+      }
+
+      const meta = {
+        capture: ['Captura Rápida', 'Inbox de ideias para projetos de IA'],
+        kanban: ['Kanban do Projeto', 'Ideias ➔ Aceitas ➔ Em progresso ➔ Concluído'],
+        projects: ['Projetos & Notas', 'Gerencie projetos, ferramentas e bloco de notas'],
+        explore: ['Explorar & Filtros', 'Busque por projeto, ferramenta, tag ou marcador'],
+        taxonomy: ['Marcadores & Tags', 'Controle completo da sua taxonomia'],
+        backup: ['Backup & Exportar', 'Sincronize suas notas com o PC / IA'],
+        archive: ['Arquivo & Lixeira', 'Recupere notas arquivadas ou excluídas']
+      };
+      document.getElementById('header-title').textContent = meta[viewName][0];
+      document.getElementById('header-subtitle').textContent = meta[viewName][1];
+
+      refreshCurrentView();
+    }
+
+    function updateNavBadges() {
+      const activeItems = getActiveItems();
+      const ideiasCount = activeItems.filter(i => i.status === 'ideias').length;
+      const totalItems = activeItems.length;
+      const projCount = getActiveProjects().length;
+      const archiveAndTrashCount = appState.items.filter(i => i.archived || i.deletedAt).length +
+        appState.projects.filter(p => p.archived || p.deletedAt).length;
+
+      document.getElementById('badge-nav-ideias').textContent = ideiasCount;
+      document.getElementById('badge-nav-kanban').textContent = totalItems;
+      document.getElementById('badge-nav-projects').textContent = projCount;
+      const archiveBadge = document.getElementById('badge-nav-archive');
+      if (archiveBadge) archiveBadge.textContent = archiveAndTrashCount;
+    }
+
+    function toggleCollapsible(panelId, chevronId) {
+      const panel = document.getElementById(panelId);
+      const chevron = document.getElementById(chevronId);
+      if (!panel) return;
+      const hidden = panel.classList.toggle('hidden');
+      if (chevron) {
+        chevron.classList.toggle('rotate-180', !hidden);
+      }
+    }
+
+    function closeModal(modalId) {
+      const modal = document.getElementById(modalId);
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function showConfirmModal(title, message, onConfirm) {
+      document.getElementById('confirm-modal-title').textContent = title;
+      document.getElementById('confirm-modal-message').textContent = message;
+      const btn = document.getElementById('confirm-modal-btn');
+      btn.onclick = () => {
+        closeModal('modal-confirm');
+        onConfirm();
+      };
+      const modal = document.getElementById('modal-confirm');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. COMPRESSÃO DE IMAGENS / PRINTS DE TELA (CANVAS MOBILE-FRIENDLY)
+    // -------------------------------------------------------------------------
+    function compressImageFile(file, maxDimension = 900, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Falha ao ler imagem'));
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Imagem inválida'));
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxDimension || height > maxDimension) {
+              if (width > height) {
+                height = Math.round((height * maxDimension) / width);
+                width = maxDimension;
+              } else {
+                width = Math.round((width * maxDimension) / height);
+                height = maxDimension;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            const dataUrl = canvas.toDataURL('image/jpeg', quality);
+            resolve({
+              id: 'att_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+              name: file.name || 'Print de tela',
+              dataUrl,
+              createdAt: new Date().toISOString()
+            });
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function processImageFileList(fileList, targetArray, renderCallback) {
+      const files = Array.from(fileList || []).filter(f => f.type.startsWith('image/'));
+      if (files.length === 0) return;
+
+      showToast('Processando print(s)...');
+      for (const file of files.slice(0, 4)) {
+        try {
+          const compressed = await compressImageFile(file);
+          targetArray.push(compressed);
+        } catch (err) {
+          showToast('Não foi possível anexar uma das imagens.', 'error');
+        }
+      }
+      renderCallback();
+      showToast(`${files.length > 1 ? 'Prints anexados!' : 'Print anexado!'}`);
+    }
+
+    function openImageLightbox(src, caption = 'Print anexado', event = null) {
+      if (event) event.stopPropagation();
+      document.getElementById('lightbox-img').src = src;
+      document.getElementById('lightbox-caption').textContent = caption;
+      const modal = document.getElementById('modal-lightbox');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. DITADO POR VOZ (WEB SPEECH API)
+    // -------------------------------------------------------------------------
+    let speechRecognition = null;
+    let isListeningVoice = false;
+
+    function toggleVoiceDictation() {
+      if (isListeningVoice) {
+        stopVoiceDictation();
+        return;
+      }
+
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        showToast('Use o microfone do teclado do seu celular para ditar.', 'error');
+        return;
+      }
+
+      try {
+        speechRecognition = new SpeechRec();
+        speechRecognition.lang = 'pt-BR';
+        speechRecognition.continuous = true;
+        speechRecognition.interimResults = true;
+
+        const textarea = document.getElementById('capture-content');
+        const initialText = textarea.value;
+        let finalTranscript = '';
+
+        speechRecognition.onstart = () => {
+          isListeningVoice = true;
+          document.getElementById('voice-status-bar').classList.remove('hidden');
+          document.getElementById('voice-status-bar').classList.add('flex');
+          document.getElementById('btn-voice-dictation').classList.add('bg-red-500', 'text-white', 'voice-pulse');
+        };
+
+        speechRecognition.onresult = (event) => {
+          let interim = '';
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const transcript = event.results[i][0].transcript;
+            if (event.results[i].isFinal) {
+              finalTranscript += transcript + ' ';
+            } else {
+              interim += transcript;
+            }
+          }
+          const spacer = initialText && !initialText.endsWith(' ') && !initialText.endsWith('\n') ? ' ' : '';
+          textarea.value = initialText + spacer + finalTranscript + interim;
+        };
+
+        speechRecognition.onerror = () => {
+          stopVoiceDictation();
+          showToast('Microfone bloqueado aqui. Use o mic do teclado do celular!', 'error');
+        };
+
+        speechRecognition.onend = () => {
+          stopVoiceDictation();
+        };
+
+        speechRecognition.start();
+      } catch (err) {
+        stopVoiceDictation();
+        showToast('Use o microfone do teclado do celular para ditar.', 'error');
+      }
+    }
+
+    function stopVoiceDictation() {
+      isListeningVoice = false;
+      if (speechRecognition) {
+        try { speechRecognition.stop(); } catch (e) {}
+        speechRecognition = null;
+      }
+      const bar = document.getElementById('voice-status-bar');
+      const btn = document.getElementById('btn-voice-dictation');
+      if (bar) {
+        bar.classList.add('hidden');
+        bar.classList.remove('flex');
+      }
+      if (btn) {
+        btn.classList.remove('bg-red-500', 'text-white', 'voice-pulse');
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. VIEW 1: CAPTURA RÁPIDA (INBOX)
+    // -------------------------------------------------------------------------
+    function renderCaptureView() {
+      const projContainer = document.getElementById('capture-project-pills');
+      const activeProjects = getActiveProjects();
+      if (!activeProjects.some(p => p.id === appState.selectedCaptureProjectId) && activeProjects.length > 0) {
+        appState.selectedCaptureProjectId = activeProjects[0].id;
+      }
+
+      projContainer.innerHTML = activeProjects.map(p => {
+        const selected = p.id === appState.selectedCaptureProjectId;
+        return `
+          <button
+            type="button"
+            onclick="selectCaptureProject('${p.id}')"
+            class="shrink-0 flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold transition active:scale-95 ${
+              selected
+                ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 border-transparent shadow-xs'
+                : 'bg-zinc-50 dark:bg-surface-850 text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700/70'
+            }"
+          >
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${p.color}"></span>
+            <span>${escapeHtml(p.name)}</span>
+          </button>
+        `;
+      }).join('');
+
+      const activeProj = activeProjects.find(p => p.id === appState.selectedCaptureProjectId);
+      const toolsContainer = document.getElementById('capture-project-tools');
+      if (activeProj && activeProj.tools && activeProj.tools.length > 0) {
+        toolsContainer.innerHTML = activeProj.tools.map(t => `
+          <span class="px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 text-[10px] font-semibold">
+            🤖 ${escapeHtml(t)}
+          </span>
+        `).join('');
+      } else {
+        toolsContainer.innerHTML = `<span class="text-[11px] text-zinc-400">Nenhuma ferramenta vinculada a este projeto</span>`;
+      }
+
+      // Marcadores na Captura
+      const markersContainer = document.getElementById('capture-marker-pills');
+      markersContainer.innerHTML = appState.markers.map(m => {
+        const selected = m.id === appState.selectedCaptureMarkerId;
+        return `
+          <button
+            type="button"
+            onclick="selectCaptureMarker('${m.id}')"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition ${
+              selected
+                ? 'text-white border-transparent shadow-xs'
+                : 'bg-zinc-50 dark:bg-surface-950 text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-zinc-800'
+            }"
+            style="${selected ? `background-color: ${m.color}` : ''}"
+          >
+            ${escapeHtml(m.name)}
+          </button>
+        `;
+      }).join('');
+
+      // Sugestões de Tags existentes
+      const tagsContainer = document.getElementById('capture-suggested-tags');
+      const existingTags = getAllUniqueTags().slice(0, 8);
+      tagsContainer.innerHTML = existingTags.map(tag => `
+        <button
+          type="button"
+          onclick="appendCaptureTag('${escapeHtml(tag)}')"
+          class="px-2 py-0.5 rounded bg-zinc-100 dark:bg-surface-850 hover:bg-indigo-500/15 text-[10px] font-mono text-zinc-500 dark:text-zinc-400"
+        >
+          +#${escapeHtml(tag)}
+        </button>
+      `).join('');
+
+      setCaptureInitialStatus(appState.captureInitialStatus || 'ideias', false);
+      renderCapturePinButton();
+      renderCaptureDraftChecklist();
+      renderCaptureDraftAttachments();
+      updateCaptureExtraSummary();
+      renderRecentCaptures();
+    }
+
+    function selectCaptureProject(projId) {
+      appState.selectedCaptureProjectId = projId;
+      saveState();
+      renderCaptureView();
+    }
+
+    function selectCaptureMarker(markerId) {
+      appState.selectedCaptureMarkerId = markerId;
+      saveState();
+      renderCaptureView();
+    }
+
+    function appendCaptureTag(tag) {
+      const input = document.getElementById('capture-tags');
+      const current = input.value.split(',').map(t => t.trim()).filter(Boolean);
+      if (!current.includes(tag)) {
+        current.push(tag);
+        input.value = current.join(', ');
+      }
+    }
+
+    function setCaptureInitialStatus(status, updateSummary = true) {
+      appState.captureInitialStatus = status;
+      const btnIdeias = document.getElementById('btn-status-ideias');
+      const btnAceitas = document.getElementById('btn-status-aceitas');
+      if (btnIdeias && btnAceitas) {
+        btnIdeias.className = `py-2 px-3 rounded-xl border text-xs font-semibold transition ${
+          status === 'ideias'
+            ? 'bg-indigo-600 text-white border-indigo-600'
+            : 'bg-zinc-50 dark:bg-surface-950 text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-zinc-800'
+        }`;
+        btnAceitas.className = `py-2 px-3 rounded-xl border text-xs font-semibold transition ${
+          status === 'aceitas'
+            ? 'bg-emerald-600 text-white border-emerald-600'
+            : 'bg-zinc-50 dark:bg-surface-950 text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-zinc-800'
+        }`;
+      }
+      if (updateSummary) updateCaptureExtraSummary();
+    }
+
+    function applyQuickTemplate(type) {
+      const textarea = document.getElementById('capture-content');
+      const templates = {
+        prompt: '🤖 PROMPT:\nContexto: \nInstrução: \nFormato de saída: ',
+        melhoria: '✨ MELHORIA:\nO que mudar: \nBenefício esperado: ',
+        bug: '🐞 BUG / AJUSTE:\nOnde ocorreu: \nComportamento esperado: '
+      };
+      const prefix = textarea.value.trim() ? textarea.value.trim() + '\n\n' : '';
+      textarea.value = prefix + (templates[type] || '');
+      textarea.focus();
+    }
+
+    function toggleCaptureDraftPin() {
+      captureDraftPinned = !captureDraftPinned;
+      renderCapturePinButton();
+    }
+
+    function renderCapturePinButton() {
+      const btn = document.getElementById('btn-capture-pin');
+      if (!btn) return;
+      if (captureDraftPinned) {
+        btn.className = 'shrink-0 px-2.5 py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/50 text-xs font-bold text-amber-600 dark:text-amber-400 transition';
+        btn.textContent = '📌 Fixado';
+      } else {
+        btn.className = 'shrink-0 px-2.5 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 dark:bg-surface-850 dark:hover:bg-surface-800 border border-transparent text-xs font-medium text-zinc-700 dark:text-zinc-300 transition';
+        btn.textContent = '📌 Fixar';
+      }
+    }
+
+    function addCaptureChecklistItem() {
+      const input = document.getElementById('capture-checklist-input');
+      const text = input.value.trim();
+      if (!text) return;
+      captureDraftChecklist.push({
+        id: 'chk_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        text,
+        done: false
+      });
+      input.value = '';
+      renderCaptureDraftChecklist();
+      updateCaptureExtraSummary();
+    }
+
+    function removeCaptureChecklistItem(chkId) {
+      captureDraftChecklist = captureDraftChecklist.filter(c => c.id !== chkId);
+      renderCaptureDraftChecklist();
+      updateCaptureExtraSummary();
+    }
+
+    function renderCaptureDraftChecklist() {
+      const container = document.getElementById('capture-checklist-list');
+      if (!container) return;
+      container.innerHTML = captureDraftChecklist.map(c => `
+        <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-zinc-50 dark:bg-surface-950 border border-zinc-200 dark:border-zinc-800 text-xs">
+          <span class="truncate">☐ ${escapeHtml(c.text)}</span>
+          <button type="button" onclick="removeCaptureChecklistItem('${c.id}')" class="text-zinc-400 hover:text-red-500 font-bold px-1">&times;</button>
+        </div>
+      `).join('');
+    }
+
+    function handleCaptureImageFiles(event) {
+      processImageFileList(event.target.files, captureDraftAttachments, renderCaptureDraftAttachments);
+      event.target.value = '';
+    }
+
+    function handleCapturePaste(event) {
+      const items = event.clipboardData?.items;
+      if (!items) return;
+      const imageFiles = [];
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          const f = item.getAsFile();
+          if (f) imageFiles.push(f);
+        }
+      }
+      if (imageFiles.length > 0) {
+        processImageFileList(imageFiles, captureDraftAttachments, renderCaptureDraftAttachments);
+      }
+    }
+
+    function removeCaptureAttachment(attId) {
+      captureDraftAttachments = captureDraftAttachments.filter(a => a.id !== attId);
+      renderCaptureDraftAttachments();
+    }
+
+    function renderCaptureDraftAttachments() {
+      const container = document.getElementById('capture-attachments-preview');
+      if (!container) return;
+      if (captureDraftAttachments.length === 0) {
+        container.classList.add('hidden');
+        container.classList.remove('flex');
+        container.innerHTML = '';
+        return;
+      }
+      container.classList.remove('hidden');
+      container.classList.add('flex');
+      container.innerHTML = captureDraftAttachments.map(att => `
+        <div class="relative w-16 h-16 rounded-xl overflow-hidden border border-zinc-300 dark:border-zinc-700 shrink-0">
+          <img src="${att.dataUrl}" alt="${escapeHtml(att.name)}" onclick="openImageLightbox('${att.dataUrl}', '${escapeHtml(att.name)}')" class="w-full h-full object-cover cursor-pointer" />
+          <button
+            type="button"
+            onclick="removeCaptureAttachment('${att.id}')"
+            class="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/75 text-white text-[10px] font-bold flex items-center justify-center"
+          >
+            ✕
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function updateCaptureExtraSummary() {
+      const marker = appState.markers.find(m => m.id === appState.selectedCaptureMarkerId);
+      const statusLabel = appState.captureInitialStatus === 'aceitas' ? 'Aceitas' : 'Ideias';
+      const chkInfo = captureDraftChecklist.length > 0 ? ` • ${captureDraftChecklist.length} passos` : '';
+      const summaryEl = document.getElementById('capture-extra-summary');
+      if (summaryEl) {
+        summaryEl.textContent = `(${marker ? marker.name : 'Sem marcador'} • ${statusLabel}${chkInfo})`;
+      }
+    }
+
+    function saveQuickCapture() {
+      stopVoiceDictation();
+      const contentEl = document.getElementById('capture-content');
+      const titleEl = document.getElementById('capture-title');
+      const tagsEl = document.getElementById('capture-tags');
+
+      const content = contentEl.value.trim();
+      if (!content && captureDraftAttachments.length === 0 && captureDraftChecklist.length === 0) {
+        showToast('Digite, dite ou anexe um print primeiro.', 'error');
+        contentEl.focus();
+        return;
+      }
+
+      let title = titleEl.value.trim();
+      if (!title) {
+        const firstLine = content.split('\n')[0].replace(/^[🤖✨🐞📝\-•#\s]+/, '').trim();
+        title = firstLine.length > 52
+          ? firstLine.slice(0, 52) + '...'
+          : (firstLine || (captureDraftAttachments.length ? 'Print de tela anexado' : 'Nova Anotação'));
+      }
+
+      const tags = tagsEl.value
+        .split(',')
+        .map(t => t.trim().replace(/^#/, '').toLowerCase())
+        .filter(Boolean);
+
+      const newItem = {
+        id: 'item_' + Date.now(),
+        projectId: appState.selectedCaptureProjectId || getActiveProjects()[0]?.id,
+        title,
+        content,
+        status: appState.captureInitialStatus || 'ideias',
+        markerId: appState.selectedCaptureMarkerId || appState.markers[0]?.id,
+        tags: [...new Set(tags)],
+        pinned: captureDraftPinned,
+        checklist: [...captureDraftChecklist],
+        attachments: [...captureDraftAttachments],
+        archived: false,
+        deletedAt: null,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      };
+
+      appState.items.unshift(newItem);
+      saveState();
+
+      contentEl.value = '';
+      titleEl.value = '';
+      tagsEl.value = '';
+      captureDraftPinned = false;
+      captureDraftChecklist = [];
+      captureDraftAttachments = [];
+
+      renderCapturePinButton();
+      renderCaptureDraftChecklist();
+      renderCaptureDraftAttachments();
+      updateCaptureExtraSummary();
+      renderRecentCaptures();
+      showToast(newItem.status === 'aceitas' ? 'Salvo em 🎯 Aceitas!' : 'Salvo em 💡 Ideias!');
+    }
+
+    function renderRecentCaptures() {
+      const container = document.getElementById('recent-captures-list');
+      const countEl = document.getElementById('recent-notes-count');
+      const sorted = sortWithPinnedFirst(getActiveItems());
+      countEl.textContent = sorted.length;
+
+      if (sorted.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-8 px-4 rounded-2xl border border-dashed border-zinc-300 dark:border-zinc-800 text-xs text-zinc-500">
+            Nenhuma anotação ativa. Use o campo acima para capturar sua primeira ideia!
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = sorted.slice(0, 8).map(item => renderItemCardHtml(item, true)).join('');
+    }
+
+    // -------------------------------------------------------------------------
+    // 7. COMPONENTE REUTILIZÁVEL DE CARD (COM PIN, CHECKLIST E PRINTS)
+    // -------------------------------------------------------------------------
+    function renderItemCardHtml(item, compact = false) {
+      const project = appState.projects.find(p => p.id === item.projectId);
+      const marker = appState.markers.find(m => m.id === item.markerId);
+      const stageObj = STAGES.find(s => s.id === item.status) || STAGES[0];
+
+      // Checklist & Barra de Progresso
+      const checklist = item.checklist || [];
+      const doneCount = checklist.filter(c => c.done).length;
+      const progressPct = checklist.length > 0 ? Math.round((doneCount / checklist.length) * 100) : 0;
+
+      const checklistHtml = checklist.length > 0 ? `
+        <div class="bg-zinc-50 dark:bg-surface-950/90 border border-zinc-200/70 dark:border-zinc-800/80 rounded-xl p-2 space-y-1.5" onclick="event.stopPropagation()">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex-1 h-1.5 rounded-full bg-zinc-200 dark:bg-surface-800 overflow-hidden">
+              <div class="h-full bg-emerald-500 transition-all duration-300" style="width: ${progressPct}%"></div>
+            </div>
+            <span class="text-[10px] font-mono font-semibold text-zinc-500 dark:text-zinc-400 shrink-0">${doneCount}/${checklist.length}</span>
+          </div>
+          <div class="space-y-1">
+            ${checklist.slice(0, 4).map(sub => `
+              <label class="flex items-start gap-2 text-[11px] cursor-pointer select-none py-0.5">
+                <input
+                  type="checkbox"
+                  ${sub.done ? 'checked' : ''}
+                  onchange="toggleCardChecklistItem('${item.id}', '${sub.id}', event)"
+                  class="mt-0.5 rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                />
+                <span class="${sub.done ? 'line-through text-zinc-400' : 'text-zinc-700 dark:text-zinc-300'} leading-snug">${escapeHtml(sub.text)}</span>
+              </label>
+            `).join('')}
+            ${checklist.length > 4 ? `<p class="text-[10px] text-indigo-500 font-medium pl-5">+ ${checklist.length - 4} passo(s) no card...</p>` : ''}
+          </div>
+        </div>
+      ` : '';
+
+      // Miniaturas de Prints / Imagens
+      const attachments = item.attachments || [];
+      const attachmentsHtml = attachments.length > 0 ? `
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5" onclick="event.stopPropagation()">
+          ${attachments.map(att => `
+            <img
+              src="${att.dataUrl}"
+              alt="${escapeHtml(att.name)}"
+              onclick="openImageLightbox('${att.dataUrl}', '${escapeHtml(att.name)}', event)"
+              class="w-14 h-14 rounded-lg object-cover border border-zinc-200 dark:border-zinc-700 shrink-0 hover:opacity-90 transition cursor-zoom-in"
+            />
+          `).join('')}
+        </div>
+      ` : '';
+
+      let nextActionBtn = '';
+      if (item.status === 'ideias') {
+        nextActionBtn = `<button type="button" onclick="moveItemStage('${item.id}', 'aceitas', event)" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-600 dark:text-emerald-400 text-[11px] font-semibold transition">🎯 Aceitar</button>`;
+      } else if (item.status === 'aceitas') {
+        nextActionBtn = `<button type="button" onclick="moveItemStage('${item.id}', 'progresso', event)" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-600 dark:text-amber-400 text-[11px] font-semibold transition">⚡ Iniciar</button>`;
+      } else if (item.status === 'progresso') {
+        nextActionBtn = `<button type="button" onclick="moveItemStage('${item.id}', 'concluido', event)" class="px-2.5 py-1.5 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-600 dark:text-indigo-400 text-[11px] font-semibold transition">✅ Concluir</button>`;
+      } else {
+        nextActionBtn = `<button type="button" onclick="archiveItem('${item.id}', event)" class="px-2.5 py-1.5 rounded-lg bg-zinc-200/70 dark:bg-surface-800 text-zinc-600 dark:text-zinc-300 text-[11px] font-semibold transition">📦 Arquivar</button>`;
+      }
+
+      return `
+        <div
+          draggable="true"
+          ondragstart="handleDragStart(event, '${item.id}')"
+          onclick="openEditItemModal('${item.id}')"
+          class="kanban-card bg-white dark:bg-surface-900 border ${
+            item.pinned
+              ? 'border-amber-500/60 dark:border-amber-500/50 ring-1 ring-amber-500/20'
+              : 'border-zinc-200 dark:border-zinc-800 hover:border-indigo-500/50'
+          } rounded-2xl p-3.5 shadow-2xs space-y-2.5 transition cursor-pointer"
+        >
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${project ? project.color : '#6366f1'}"></span>
+              <span class="text-[11px] font-semibold text-zinc-600 dark:text-zinc-300 truncate">${escapeHtml(project ? project.name : 'Sem Projeto')}</span>
+              ${compact ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-surface-850 text-zinc-500">${stageObj.icon} ${stageObj.label}</span>` : ''}
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${marker ? `
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold text-white" style="background-color: ${marker.color}">
+                  ${escapeHtml(marker.name)}
+                </span>
+              ` : ''}
+              <button
+                type="button"
+                onclick="togglePinItem('${item.id}', event)"
+                title="${item.pinned ? 'Desafixar do topo' : 'Fixar no topo'}"
+                class="w-6 h-6 rounded-lg flex items-center justify-center text-xs transition ${
+                  item.pinned
+                    ? 'bg-amber-500/20 text-amber-500'
+                    : 'bg-zinc-100 dark:bg-surface-850 text-zinc-400 hover:text-amber-500'
+                }"
+              >
+                📌
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <h4 class="text-xs sm:text-sm font-bold text-zinc-900 dark:text-zinc-100 leading-snug">${escapeHtml(item.title)}</h4>
+            ${item.content ? `<p class="text-xs text-zinc-600 dark:text-zinc-400 mt-1 whitespace-pre-line line-clamp-3 leading-relaxed">${escapeHtml(item.content)}</p>` : ''}
+          </div>
+
+          ${checklistHtml}
+          ${attachmentsHtml}
+
+          <div class="flex flex-wrap items-center gap-1">
+            ${(project && project.tools ? project.tools.slice(0, 2) : []).map(t => `
+              <span class="px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 text-[10px] font-medium">${escapeHtml(t)}</span>
+            `).join('')}
+            ${(item.tags || []).map(tag => `
+              <span class="px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-surface-850 text-zinc-500 dark:text-zinc-400 font-mono text-[10px]">#${escapeHtml(tag)}</span>
+            `).join('')}
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-zinc-100 dark:border-zinc-800/80">
+            <button
+              type="button"
+              onclick="copySingleItemPrompt('${item.id}', event)"
+              class="px-2.5 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 dark:bg-surface-850 dark:hover:bg-surface-800 text-zinc-700 dark:text-zinc-300 text-[11px] font-medium flex items-center gap-1 transition"
+            >
+              <span>📋 Copiar</span>
+            </button>
+
+            <div class="flex items-center gap-1">
+              <button
+                type="button"
+                onclick="trashItem('${item.id}', event)"
+                title="Mover para Lixeira"
+                class="p-1.5 rounded-lg text-zinc-400 hover:text-red-500 hover:bg-red-500/10 text-xs transition"
+              >
+                🗑️
+              </button>
+              ${nextActionBtn}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function togglePinItem(itemId, event) {
+      if (event) event.stopPropagation();
+      const item = appState.items.find(i => i.id === itemId);
+      if (!item) return;
+      item.pinned = !item.pinned;
+      item.updatedAt = new Date().toISOString();
+      saveState();
+      refreshCurrentView();
+      showToast(item.pinned ? '📌 Fixado no topo!' : 'Desafixado do topo.');
+    }
+
+    function toggleCardChecklistItem(itemId, subId, event) {
+      if (event) event.stopPropagation();
+      const item = appState.items.find(i => i.id === itemId);
+      if (!item || !item.checklist) return;
+      const sub = item.checklist.find(c => c.id === subId);
+      if (!sub) return;
+      sub.done = !sub.done;
+      item.updatedAt = new Date().toISOString();
+      saveState();
+      refreshCurrentView();
+    }
+
+    function moveItemStage(itemId, newStatus, event) {
+      if (event) event.stopPropagation();
+      const item = appState.items.find(i => i.id === itemId);
+      if (!item) return;
+      recordUndoSnapshot();
+      item.status = newStatus;
+      item.updatedAt = new Date().toISOString();
+      saveState();
+
+      const stage = STAGES.find(s => s.id === newStatus);
+      showToast(`Movido para ${stage ? stage.icon + ' ' + stage.label : newStatus}`, 'success', true);
+      refreshCurrentView();
+    }
+
+    function archiveItem(itemId, event) {
+      if (event) event.stopPropagation();
+      const item = appState.items.find(i => i.id === itemId);
+      if (!item) return;
+      recordUndoSnapshot();
+      item.archived = true;
+      item.updatedAt = new Date().toISOString();
+      saveState();
+      refreshCurrentView();
+      showToast('📦 Card arquivado.', 'success', true);
+    }
+
+    function trashItem(itemId, event) {
+      if (event) event.stopPropagation();
+      const item = appState.items.find(i => i.id === itemId);
+      if (!item) return;
+      recordUndoSnapshot();
+      item.deletedAt = new Date().toISOString();
+      saveState();
+      refreshCurrentView();
+      showToast('🗑️ Movido para a Lixeira.', 'success', true);
+    }
+
+    // -------------------------------------------------------------------------
+    // 8. VIEW 2: KANBAN DE 4 ETAPAS + DRAG & DROP
+    // -------------------------------------------------------------------------
+    function setKanbanMobileStage(stageId) {
+      kanbanMobileStage = stageId;
+      renderKanban();
+    }
+
+    function clearKanbanFilters() {
+      document.getElementById('kanban-project-filter').value = '';
+      document.getElementById('kanban-tool-filter').value = '';
+      document.getElementById('kanban-marker-filter').value = '';
+      document.getElementById('kanban-search-input').value = '';
+      renderKanban();
+    }
+
+    function handleDragStart(event, itemId) {
+      draggedItemId = itemId;
+      if (event.dataTransfer) {
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', itemId);
+      }
+    }
+
+    function handleDragOver(event) {
+      event.preventDefault();
+      if (event.dataTransfer) {
+        event.dataTransfer.dropEffect = 'move';
+      }
+    }
+
+    function handleDrop(event, targetStageId) {
+      event.preventDefault();
+      const id = draggedItemId || (event.dataTransfer && event.dataTransfer.getData('text/plain'));
+      draggedItemId = null;
+      if (id) {
+        moveItemStage(id, targetStageId);
+      }
+    }
+
+    function renderKanban() {
+      const projFilter = document.getElementById('kanban-project-filter').value;
+      const toolFilter = document.getElementById('kanban-tool-filter').value;
+      const markerFilter = document.getElementById('kanban-marker-filter').value;
+      const searchFilter = document.getElementById('kanban-search-input').value.trim().toLowerCase();
+
+      const hasFilters = Boolean(projFilter || toolFilter || markerFilter || searchFilter);
+      const badge = document.getElementById('kanban-active-filter-badge');
+      if (badge) badge.classList.toggle('hidden', !hasFilters);
+
+      const filteredItems = sortWithPinnedFirst(getActiveItems().filter(item => {
+        const proj = appState.projects.find(p => p.id === item.projectId);
+        if (projFilter && item.projectId !== projFilter) return false;
+        if (toolFilter && (!proj || !proj.tools || !proj.tools.includes(toolFilter))) return false;
+        if (markerFilter && item.markerId !== markerFilter) return false;
+        if (searchFilter) {
+          const hay = `${item.title} ${item.content} ${(item.tags || []).join(' ')}`.toLowerCase();
+          if (!hay.includes(searchFilter)) return false;
+        }
+        return true;
+      }));
+
+      // Abas rápidas para telas pequenas
+      const tabsContainer = document.getElementById('kanban-mobile-tabs');
+      tabsContainer.innerHTML = [
+        { id: 'all', label: `Todas (${filteredItems.length})` },
+        ...STAGES.map(s => ({
+          id: s.id,
+          label: `${s.icon} ${s.label} (${filteredItems.filter(i => i.status === s.id).length})`
+        }))
+      ].map(tab => `
+        <button
+          type="button"
+          onclick="setKanbanMobileStage('${tab.id}')"
+          class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
+            kanbanMobileStage === tab.id
+              ? 'bg-indigo-600 text-white border-indigo-600'
+              : 'bg-white dark:bg-surface-900 text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-zinc-800'
+          }"
+        >
+          ${tab.label}
+        </button>
+      `).join('');
+
+      const board = document.getElementById('kanban-board');
+      board.innerHTML = STAGES.map(stage => {
+        const stageItems = filteredItems.filter(i => i.status === stage.id);
+        const hiddenOnMobile = kanbanMobileStage !== 'all' && kanbanMobileStage !== stage.id ? 'hidden md:flex' : 'flex';
+
+        return `
+          <div
+            ondragover="handleDragOver(event)"
+            ondrop="handleDrop(event, '${stage.id}')"
+            class="${hiddenOnMobile} flex-col bg-zinc-200/50 dark:bg-surface-900/60 border border-zinc-200 dark:border-zinc-800/80 rounded-2xl p-2.5 space-y-2.5 min-h-[240px]"
+          >
+            <div class="flex items-center justify-between px-1.5 py-1">
+              <div class="flex items-center gap-1.5">
+                <span class="text-sm">${stage.icon}</span>
+                <h3 class="text-xs font-extrabold uppercase tracking-wider">${stage.label}</h3>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-white dark:bg-surface-850 text-[11px] font-bold text-zinc-600 dark:text-zinc-300">
+                ${stageItems.length}
+              </span>
+            </div>
+
+            <div class="space-y-2.5 flex-1">
+              ${stageItems.length > 0
+                ? stageItems.map(item => renderItemCardHtml(item, false)).join('')
+                : `<div class="text-center py-8 px-2 rounded-xl border border-dashed border-zinc-300 dark:border-zinc-800 text-[11px] text-zinc-400">Sem cards em ${stage.label}</div>`
+              }
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // -------------------------------------------------------------------------
+    // 9. VIEW 3: PROJETOS & BLOCO DE NOTAS LIVRE POR PROJETO
+    // -------------------------------------------------------------------------
+    function renderProjectsView() {
+      const container = document.getElementById('projects-list');
+      const activeProjects = getActiveProjects();
+      if (activeProjects.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-10 rounded-2xl border border-dashed border-zinc-300 dark:border-zinc-800 text-xs text-zinc-500">
+            Nenhum projeto ativo. Clique em "+ Novo Projeto" ou verifique o Arquivo.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = activeProjects.map(proj => {
+        const projItems = getActiveItems().filter(i => i.projectId === proj.id);
+        const ideias = projItems.filter(i => i.status === 'ideias').length;
+        const aceitas = projItems.filter(i => i.status === 'aceitas').length;
+        const progresso = projItems.filter(i => i.status === 'progresso').length;
+        const concluido = projItems.filter(i => i.status === 'concluido').length;
+
+        return `
+          <div class="bg-white dark:bg-surface-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 space-y-3 shadow-2xs">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="w-3 h-3 rounded-full shrink-0" style="background-color: ${proj.color}"></span>
+                  <h3 class="text-sm sm:text-base font-extrabold truncate">${escapeHtml(proj.name)}</h3>
+                </div>
+                ${proj.description ? `<p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">${escapeHtml(proj.description)}</p>` : ''}
+              </div>
+
+              <div class="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onclick="openProjectModal('${proj.id}')"
+                  title="Editar Projeto"
+                  class="p-2 rounded-xl text-zinc-500 hover:bg-zinc-100 dark:hover:bg-surface-800 text-xs"
+                >
+                  ✏️
+                </button>
+                <button
+                  type="button"
+                  onclick="archiveProject('${proj.id}')"
+                  title="Arquivar Projeto"
+                  class="p-2 rounded-xl text-zinc-500 hover:bg-amber-500/10 hover:text-amber-500 text-xs"
+                >
+                  📦
+                </button>
+                <button
+                  type="button"
+                  onclick="trashProject('${proj.id}')"
+                  title="Mover Projeto para Lixeira"
+                  class="p-2 rounded-xl text-zinc-500 hover:bg-red-500/10 hover:text-red-500 text-xs"
+                >
+                  🗑️
+                </button>
+              </div>
+            </div>
+
+            <!-- Ferramentas vinculadas -->
+            <div class="flex flex-wrap gap-1.5">
+              ${(proj.tools || []).map(t => `
+                <span class="px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 text-[11px] font-semibold">
+                  🤖 ${escapeHtml(t)}
+                </span>
+              `).join('')}
+            </div>
+
+            <!-- Resumo numérico do Kanban -->
+            <div class="grid grid-cols-4 gap-1.5 text-center bg-zinc-50 dark:bg-surface-950 rounded-xl p-2 border border-zinc-200/70 dark:border-zinc-800">
+              <div>
+                <p class="text-xs font-extrabold text-indigo-500">${ideias}</p>
+                <p class="text-[10px] text-zinc-500">Ideias</p>
+              </div>
+              <div>
+                <p class="text-xs font-extrabold text-emerald-500">${aceitas}</p>
+                <p class="text-[10px] text-zinc-500">Aceitas</p>
+              </div>
+              <div>
+                <p class="text-xs font-extrabold text-amber-500">${progresso}</p>
+                <p class="text-[10px] text-zinc-500">Progresso</p>
+              </div>
+              <div>
+                <p class="text-xs font-extrabold text-blue-500">${concluido}</p>
+                <p class="text-[10px] text-zinc-500">Concluído</p>
+              </div>
+            </div>
+
+            <!-- Bloco de Notas Livre do Projeto -->
+            <div class="space-y-1.5 pt-1">
+              <div class="flex items-center justify-between">
+                <label class="text-[11px] font-bold text-zinc-600 dark:text-zinc-300">📝 Bloco de Notas Livre</label>
+                <button
+                  type="button"
+                  onclick="sendProjectNoteToKanban('${proj.id}')"
+                  class="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline"
+                >
+                  📤 Enviar p/ Kanban
+                </button>
+              </div>
+              <textarea
+                rows="3"
+                oninput="updateProjectFreeNotes('${proj.id}', this.value)"
+                placeholder="Rascunhos, links de sessões do Gemini/AI Studio, arquitetura..."
+                class="w-full rounded-xl bg-zinc-50 dark:bg-surface-950 border border-zinc-200 dark:border-zinc-800 p-2.5 text-xs leading-relaxed outline-none focus:border-indigo-500"
+              >${escapeHtml(proj.freeNotes || '')}</textarea>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <button
+                type="button"
+                onclick="copyProjectForAI('${proj.id}')"
+                class="px-3 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 dark:bg-surface-850 text-xs font-bold transition"
+              >
+                🤖 Copiar p/ IA
+              </button>
+              <button
+                type="button"
+                onclick="openProjectInKanban('${proj.id}')"
+                class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition"
+              >
+                Ver Kanban ➔
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateProjectFreeNotes(projId, text) {
+      const proj = appState.projects.find(p => p.id === projId);
+      if (!proj) return;
+      proj.freeNotes = text;
+      saveState();
+    }
+
+    function sendProjectNoteToKanban(projId) {
+      const proj = appState.projects.find(p => p.id === projId);
+      if (!proj || !proj.freeNotes || !proj.freeNotes.trim()) {
+        showToast('Escreva algo no bloco de notas antes de enviar.', 'error');
+        return;
+      }
+      const content = proj.freeNotes.trim();
+      const firstLine = content.split('\n')[0].trim();
+      const title = firstLine.length > 52 ? firstLine.slice(0, 52) + '...' : firstLine;
+
+      appState.items.unshift({
+        id: 'item_' + Date.now(),
+        projectId: proj.id,
+        title,
+        content,
+        status: 'ideias',
+        markerId: appState.markers[0]?.id || '',
+        tags: ['bloco-de-notas'],
+        pinned: false,
+        checklist: [],
+        attachments: [],
+        archived: false,
+        deletedAt: null,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      });
+      saveState();
+      showToast('Nota enviada para 💡 Ideias no Kanban!');
+    }
+
+    function openProjectInKanban(projId) {
+      navigateTo('kanban');
+      const select = document.getElementById('kanban-project-filter');
+      if (select) {
+        select.value = projId;
+        renderKanban();
+      }
+    }
+
+    function openProjectModal(projId = null) {
+      const proj = projId ? appState.projects.find(p => p.id === projId) : null;
+      document.getElementById('modal-project-title').textContent = proj ? 'Editar Projeto' : 'Novo Projeto';
+      document.getElementById('project-modal-id').value = proj ? proj.id : '';
+      document.getElementById('project-modal-name').value = proj ? proj.name : '';
+      document.getElementById('project-modal-desc').value = proj ? (proj.description || '') : '';
+      document.getElementById('project-modal-color').value = proj ? proj.color : '#6366f1';
+
+      projectModalSelectedTools = proj ? [...(proj.tools || [])] : ['Gemini Web'];
+      renderProjectModalTools();
+
+      const modal = document.getElementById('modal-project');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderProjectModalTools() {
+      const container = document.getElementById('project-modal-tools');
+      container.innerHTML = appState.tools.map(tool => {
+        const selected = projectModalSelectedTools.includes(tool);
+        return `
+          <button
+            type="button"
+            onclick="toggleProjectModalTool('${escapeHtml(tool)}')"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
+              selected
+                ? 'bg-indigo-600 text-white border-indigo-600'
+                : 'bg-zinc-50 dark:bg-surface-950 text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-zinc-800'
+            }"
+          >
+            ${escapeHtml(tool)}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function toggleProjectModalTool(toolName) {
+      if (projectModalSelectedTools.includes(toolName)) {
+        projectModalSelectedTools = projectModalSelectedTools.filter(t => t !== toolName);
+      } else {
+        projectModalSelectedTools.push(toolName);
+      }
+      renderProjectModalTools();
+    }
+
+    function saveProjectModal() {
+      const id = document.getElementById('project-modal-id').value;
+      const name = document.getElementById('project-modal-name').value.trim();
+      const desc = document.getElementById('project-modal-desc').value.trim();
+      const color = document.getElementById('project-modal-color').value;
+
+      if (!name) {
+        showToast('Informe o nome do projeto.', 'error');
+        return;
+      }
+
+      if (id) {
+        const proj = appState.projects.find(p => p.id === id);
+        if (proj) {
+          proj.name = name;
+          proj.description = desc;
+          proj.tools = [...projectModalSelectedTools];
+          proj.color = color;
+        }
+      } else {
+        const newProj = {
+          id: 'proj_' + Date.now(),
+          name,
+          description: desc,
+          tools: [...projectModalSelectedTools],
+          color,
+          freeNotes: '',
+          archived: false,
+          deletedAt: null
+        };
+        appState.projects.push(newProj);
+        appState.selectedCaptureProjectId = newProj.id;
+      }
+
+      saveState();
+      closeModal('modal-project');
+      refreshCurrentView();
+      showToast(id ? 'Projeto atualizado!' : 'Projeto criado!');
+    }
+
+    function archiveProject(projId) {
+      if (getActiveProjects().length <= 1) {
+        showToast('Mantenha pelo menos 1 projeto ativo.', 'error');
+        return;
+      }
+      const proj = appState.projects.find(p => p.id === projId);
+      if (!proj) return;
+      recordUndoSnapshot();
+      proj.archived = true;
+      if (appState.selectedCaptureProjectId === projId) {
+        appState.selectedCaptureProjectId = getActiveProjects()[0]?.id;
+      }
+      saveState();
+      renderProjectsView();
+      showToast('📦 Projeto arquivado.', 'success', true);
+    }
+
+    function trashProject(projId) {
+      if (getActiveProjects().length <= 1) {
+        showToast('Mantenha pelo menos 1 projeto ativo.', 'error');
+        return;
+      }
+      const proj = appState.projects.find(p => p.id === projId);
+      if (!proj) return;
+      recordUndoSnapshot();
+      proj.deletedAt = new Date().toISOString();
+      if (appState.selectedCaptureProjectId === projId) {
+        appState.selectedCaptureProjectId = getActiveProjects()[0]?.id;
+      }
+      saveState();
+      renderProjectsView();
+      showToast('🗑️ Projeto movido para a Lixeira.', 'success', true);
+    }
+
+    // -------------------------------------------------------------------------
+    // 10. EDIÇÃO DE ITEM / MODAL DE DETALHES (PIN, CHECKLIST E ANEXOS)
+    // -------------------------------------------------------------------------
+    function openEditItemModal(itemId) {
+      const item = appState.items.find(i => i.id === itemId);
+      if (!item) return;
+
+      document.getElementById('edit-item-id').value = item.id;
+      document.getElementById('edit-item-title').value = item.title;
+      document.getElementById('edit-item-content').value = item.content;
+      document.getElementById('edit-item-status').value = item.status;
+      document.getElementById('edit-item-tags').value = (item.tags || []).join(', ');
+
+      editingPinned = Boolean(item.pinned);
+      editingChecklist = JSON.parse(JSON.stringify(item.checklist || []));
+      editingAttachments = JSON.parse(JSON.stringify(item.attachments || []));
+
+      renderEditPinButton();
+      renderEditChecklist();
+      renderEditAttachments();
+
+      const projSelect = document.getElementById('edit-item-project');
+      projSelect.innerHTML = getActiveProjects().map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
+      projSelect.value = item.projectId;
+
+      const markerSelect = document.getElementById('edit-item-marker');
+      markerSelect.innerHTML = `<option value="">Sem marcador</option>` + appState.markers.map(m => `<option value="${m.id}">${escapeHtml(m.name)}</option>`).join('');
+      markerSelect.value = item.markerId || '';
+
+      const modal = document.getElementById('modal-item');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleEditItemPin() {
+      editingPinned = !editingPinned;
+      renderEditPinButton();
+    }
+
+    function renderEditPinButton() {
+      const btn = document.getElementById('btn-edit-item-pin');
+      if (!btn) return;
+      if (editingPinned) {
+        btn.className = 'px-2.5 py-1 rounded-lg border border-amber-500/50 bg-amber-500/15 text-amber-500 text-[11px] font-bold transition';
+        btn.textContent = '📌 Fixado';
+      } else {
+        btn.className = 'px-2.5 py-1 rounded-lg border border-zinc-200 dark:border-zinc-700 text-zinc-500 text-[11px] font-semibold transition';
+        btn.textContent = '📌 Fixar';
+      }
+    }
+
+    function addEditChecklistItem() {
+      const input = document.getElementById('edit-checklist-input');
+      const text = input.value.trim();
+      if (!text) return;
+      editingChecklist.push({
+        id: 'chk_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        text,
+        done: false
+      });
+      input.value = '';
+      renderEditChecklist();
+    }
+
+    function toggleEditChecklistSub(chkId) {
+      const sub = editingChecklist.find(c => c.id === chkId);
+      if (sub) sub.done = !sub.done;
+      renderEditChecklist();
+    }
+
+    function removeEditChecklistSub(chkId) {
+      editingChecklist = editingChecklist.filter(c => c.id !== chkId);
+      renderEditChecklist();
+    }
+
+    function renderEditChecklist() {
+      const container = document.getElementById('edit-item-checklist');
+      const label = document.getElementById('edit-checklist-progress-label');
+      const done = editingChecklist.filter(c => c.done).length;
+      if (label) label.textContent = `${done}/${editingChecklist.length}`;
+
+      if (editingChecklist.length === 0) {
+        container.innerHTML = `<p class="text-[11px] text-zinc-400">Nenhum passo adicionado.</p>`;
+        return;
+      }
+
+      container.innerHTML = editingChecklist.map(c => `
+        <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white dark:bg-surface-900 border border-zinc-200/80 dark:border-zinc-800 text-xs">
+          <label class="flex items-center gap-2 flex-1 min-w-0 cursor-pointer">
+            <input type="checkbox" ${c.done ? 'checked' : ''} onchange="toggleEditChecklistSub('${c.id}')" class="rounded text-indigo-600" />
+            <span class="truncate ${c.done ? 'line-through text-zinc-400' : ''}">${escapeHtml(c.text)}</span>
+          </label>
+          <button type="button" onclick="removeEditChecklistSub('${c.id}')" class="text-zinc-400 hover:text-red-500 font-bold px-1">&times;</button>
+        </div>
+      `).join('');
+    }
+
+    function handleEditItemImageFiles(event) {
+      processImageFileList(event.target.files, editingAttachments, renderEditAttachments);
+      event.target.value = '';
+    }
+
+    function handleEditItemPaste(event) {
+      const items = event.clipboardData?.items;
+      if (!items) return;
+      const imageFiles = [];
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          const f = item.getAsFile();
+          if (f) imageFiles.push(f);
+        }
+      }
+      if (imageFiles.length > 0) {
+        processImageFileList(imageFiles, editingAttachments, renderEditAttachments);
+      }
+    }
+
+    function removeEditAttachment(attId) {
+      editingAttachments = editingAttachments.filter(a => a.id !== attId);
+      renderEditAttachments();
+    }
+
+    function renderEditAttachments() {
+      const container = document.getElementById('edit-item-attachments');
+      if (editingAttachments.length === 0) {
+        container.innerHTML = `<p class="text-[11px] text-zinc-400">Nenhum print anexado.</p>`;
+        return;
+      }
+      container.innerHTML = editingAttachments.map(att => `
+        <div class="relative w-16 h-16 rounded-xl overflow-hidden border border-zinc-300 dark:border-zinc-700 shrink-0">
+          <img src="${att.dataUrl}" alt="${escapeHtml(att.name)}" onclick="openImageLightbox('${att.dataUrl}', '${escapeHtml(att.name)}')" class="w-full h-full object-cover cursor-zoom-in" />
+          <button
+            type="button"
+            onclick="removeEditAttachment('${att.id}')"
+            class="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/75 text-white text-[10px] font-bold flex items-center justify-center"
+          >
+            ✕
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function saveEditedItem() {
+      const id = document.getElementById('edit-item-id').value;
+      const item = appState.items.find(i => i.id === id);
+      if (!item) return;
+
+      const title = document.getElementById('edit-item-title').value.trim();
+      const content = document.getElementById('edit-item-content').value.trim();
+      if (!title && !content && editingAttachments.length === 0 && editingChecklist.length === 0) {
+        showToast('O card precisa ter título, conteúdo ou anexo.', 'error');
+        return;
+      }
+
+      item.projectId = document.getElementById('edit-item-project').value;
+      item.status = document.getElementById('edit-item-status').value;
+      item.title = title || content.slice(0, 45) || 'Card com anexo';
+      item.content = content;
+      item.markerId = document.getElementById('edit-item-marker').value;
+      item.pinned = editingPinned;
+      item.checklist = [...editingChecklist];
+      item.attachments = [...editingAttachments];
+      item.tags = [...new Set(
+        document.getElementById('edit-item-tags').value
+          .split(',')
+          .map(t => t.trim().replace(/^#/, '').toLowerCase())
+          .filter(Boolean)
+      )];
+      item.updatedAt = new Date().toISOString();
+
+      saveState();
+      closeModal('modal-item');
+      showToast('Anotação atualizada!');
+      refreshCurrentView();
+    }
+
+    function archiveCurrentEditingItem() {
+      const id = document.getElementById('edit-item-id').value;
+      closeModal('modal-item');
+      archiveItem(id);
+    }
+
+    function trashCurrentEditingItem() {
+      const id = document.getElementById('edit-item-id').value;
+      closeModal('modal-item');
+      trashItem(id);
+    }
+
+    function copyCurrentEditingItemPrompt() {
+      const id = document.getElementById('edit-item-id').value;
+      copySingleItemPrompt(id);
+    }
+
+    // -------------------------------------------------------------------------
+    // 11. VIEW 4: EXPLORAR & FILTROS AVANÇADOS
+    // -------------------------------------------------------------------------
+    function populateFilterSelects() {
+      const activeProjs = getActiveProjects();
+      const projOptions = `<option value="">Todos os Projetos</option>` +
+        activeProjs.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
+      const toolOptions = `<option value="">Todas as Ferramentas</option>` +
+        appState.tools.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+      const markerOptions = `<option value="">Todos os Marcadores</option>` +
+        appState.markers.map(m => `<option value="${m.id}">${escapeHtml(m.name)}</option>`).join('');
+      const tagOptions = `<option value="">Todas as Tags</option>` +
+        getAllUniqueTags().map(t => `<option value="${escapeHtml(t)}">#${escapeHtml(t)}</option>`).join('');
+
+      ['kanban-project-filter', 'exp-filter-project'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          const prev = el.value;
+          el.innerHTML = projOptions;
+          el.value = prev;
+        }
+      });
+
+      ['kanban-tool-filter', 'exp-filter-tool'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          const prev = el.value;
+          el.innerHTML = toolOptions;
+          el.value = prev;
+        }
+      });
+
+      ['kanban-marker-filter', 'exp-filter-marker'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          const prev = el.value;
+          el.innerHTML = markerOptions;
+          el.value = prev;
+        }
+      });
+
+      const expTag = document.getElementById('exp-filter-tag');
+      if (expTag) {
+        const prev = expTag.value;
+        expTag.innerHTML = tagOptions;
+        expTag.value = prev;
+      }
+    }
+
+    function getFilteredExploreItems() {
+      const q = (document.getElementById('explore-search')?.value || '').trim().toLowerCase();
+      const proj = document.getElementById('exp-filter-project')?.value || '';
+      const tool = document.getElementById('exp-filter-tool')?.value || '';
+      const marker = document.getElementById('exp-filter-marker')?.value || '';
+      const status = document.getElementById('exp-filter-status')?.value || '';
+      const tag = document.getElementById('exp-filter-tag')?.value || '';
+
+      return sortWithPinnedFirst(getActiveItems().filter(item => {
+        const p = appState.projects.find(pr => pr.id === item.projectId);
+        if (proj && item.projectId !== proj) return false;
+        if (tool && (!p || !p.tools || !p.tools.includes(tool))) return false;
+        if (marker && item.markerId !== marker) return false;
+        if (status && item.status !== status) return false;
+        if (tag && !(item.tags || []).includes(tag)) return false;
+        if (q) {
+          const hay = `${item.title} ${item.content} ${(item.tags || []).join(' ')} ${p ? p.name : ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      }));
+    }
+
+    function renderExplore() {
+      const results = getFilteredExploreItems();
+      document.getElementById('explore-results-count').textContent = results.length;
+      const container = document.getElementById('explore-results-list');
+
+      if (results.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-10 px-4 rounded-2xl border border-dashed border-zinc-300 dark:border-zinc-800 text-xs text-zinc-500">
+            Nenhuma anotação encontrada com os filtros atuais.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = results.map(item => renderItemCardHtml(item, true)).join('');
+    }
+
+    function clearExploreFilters() {
+      document.getElementById('explore-search').value = '';
+      document.getElementById('exp-filter-project').value = '';
+      document.getElementById('exp-filter-tool').value = '';
+      document.getElementById('exp-filter-marker').value = '';
+      document.getElementById('exp-filter-status').value = '';
+      document.getElementById('exp-filter-tag').value = '';
+      renderExplore();
+    }
+
+    function copyFilteredExploreForAI() {
+      const results = getFilteredExploreItems();
+      if (results.length === 0) {
+        showToast('Nenhum item filtrado para copiar.', 'error');
+        return;
+      }
+      const md = results.map(formatItemAsPromptMarkdown).join('\n---\n\n');
+      copyTextToClipboard(md, `${results.length} item(ns) copiado(s) para IA!`);
+    }
+
+    // -------------------------------------------------------------------------
+    // 12. VIEW 5: TAXONOMIA (MARCADORES, TAGS E FERRAMENTAS)
+    // -------------------------------------------------------------------------
+    function renderTaxonomyView() {
+      const markersEl = document.getElementById('taxonomy-markers-list');
+      markersEl.innerHTML = appState.markers.map(m => `
+        <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold text-white" style="background-color: ${m.color}">
+          <span>${escapeHtml(m.name)}</span>
+          <button type="button" onclick="deleteMarker('${m.id}')" class="opacity-80 hover:opacity-100">&times;</button>
+        </span>
+      `).join('');
+
+      const tagsEl = document.getElementById('taxonomy-tags-list');
+      const tags = getAllUniqueTags();
+      if (tags.length === 0) {
+        tagsEl.innerHTML = `<p class="text-xs text-zinc-400">Nenhuma tag cadastrada ainda.</p>`;
+      } else {
+        tagsEl.innerHTML = tags.map(t => {
+          const count = getActiveItems().filter(i => (i.tags || []).includes(t)).length;
+          return `
+            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-surface-850 text-xs font-mono">
+              <span>#${escapeHtml(t)} (${count})</span>
+              <button type="button" onclick="deleteTagGlobal('${escapeHtml(t)}')" class="text-zinc-400 hover:text-red-500 font-bold">&times;</button>
+            </span>
+          `;
+        }).join('');
+      }
+
+      const toolsEl = document.getElementById('taxonomy-tools-list');
+      toolsEl.innerHTML = appState.tools.map(t => `
+        <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 text-xs font-semibold">
+          <span>🤖 ${escapeHtml(t)}</span>
+          <button type="button" onclick="deleteCustomTool('${escapeHtml(t)}')" class="text-indigo-400 hover:text-red-500">&times;</button>
+        </span>
+      `).join('');
+    }
+
+    function addNewMarker() {
+      const nameInput = document.getElementById('new-marker-name');
+      const colorInput = document.getElementById('new-marker-color');
+      const name = nameInput.value.trim();
+      if (!name) return;
+      appState.markers.push({
+        id: 'm_' + Date.now(),
+        name,
+        color: colorInput.value
+      });
+      nameInput.value = '';
+      saveState();
+      renderTaxonomyView();
+      showToast('Marcador criado!');
+    }
+
+    function deleteMarker(markerId) {
+      if (appState.markers.length <= 1) {
+        showToast('Mantenha pelo menos 1 marcador.', 'error');
+        return;
+      }
+      appState.markers = appState.markers.filter(m => m.id !== markerId);
+      saveState();
+      renderTaxonomyView();
+    }
+
+    function deleteTagGlobal(tag) {
+      appState.items.forEach(item => {
+        if (item.tags) {
+          item.tags = item.tags.filter(t => t !== tag);
+        }
+      });
+      saveState();
+      renderTaxonomyView();
+      showToast(`Tag #${tag} removida.`);
+    }
+
+    function addNewCustomTool() {
+      const input = document.getElementById('new-tool-name');
+      const name = input.value.trim();
+      if (!name || appState.tools.includes(name)) return;
+      appState.tools.push(name);
+      input.value = '';
+      saveState();
+      renderTaxonomyView();
+      showToast('Ferramenta adicionada!');
+    }
+
+    function deleteCustomTool(toolName) {
+      appState.tools = appState.tools.filter(t => t !== toolName);
+      saveState();
+      renderTaxonomyView();
+    }
+
+    // -------------------------------------------------------------------------
+    // 13. VIEW 7: ARQUIVO & LIXEIRA (RESTAURAR OU EXCLUIR DEFINITIVAMENTE)
+    // -------------------------------------------------------------------------
+    function switchArchiveTab(tab) {
+      currentArchiveTab = tab;
+      renderArchiveView();
+    }
+
+    function renderArchiveView() {
+      const archivedItems = appState.items.filter(i => i.archived && !i.deletedAt);
+      const trashedItems = appState.items.filter(i => Boolean(i.deletedAt));
+      const archivedProjs = appState.projects.filter(p => p.archived && !p.deletedAt);
+      const trashedProjs = appState.projects.filter(p => Boolean(p.deletedAt));
+
+      document.getElementById('count-archived-items').textContent = archivedItems.length + archivedProjs.length;
+      document.getElementById('count-trashed-items').textContent = trashedItems.length + trashedProjs.length;
+
+      const btnArch = document.getElementById('btn-archive-tab-archived');
+      const btnTrash = document.getElementById('btn-archive-tab-trash');
+      const btnEmpty = document.getElementById('btn-empty-trash');
+      const descEl = document.getElementById('archive-tab-desc');
+
+      if (currentArchiveTab === 'archived') {
+        btnArch.className = 'py-2 px-3 rounded-xl text-xs font-semibold border transition bg-indigo-600 text-white border-indigo-600';
+        btnTrash.className = 'py-2 px-3 rounded-xl text-xs font-semibold border transition bg-zinc-50 dark:bg-surface-950 text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-zinc-800';
+        btnEmpty.classList.add('hidden');
+        descEl.textContent = 'Itens concluídos ou pausados guardados fora do quadro principal.';
+      } else {
+        btnTrash.className = 'py-2 px-3 rounded-xl text-xs font-semibold border transition bg-red-600 text-white border-red-600';
+        btnArch.className = 'py-2 px-3 rounded-xl text-xs font-semibold border transition bg-zinc-50 dark:bg-surface-950 text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-zinc-800';
+        btnEmpty.classList.toggle('hidden', (trashedItems.length + trashedProjs.length) === 0);
+        descEl.textContent = 'Itens excluídos recentemente. Restaure quando quiser ou esvazie a lixeira.';
+      }
+
+      const container = document.getElementById('archive-items-list');
+      const targetItems = currentArchiveTab === 'archived' ? archivedItems : trashedItems;
+      const targetProjs = currentArchiveTab === 'archived' ? archivedProjs : trashedProjs;
+
+      if (targetItems.length === 0 && targetProjs.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-10 px-4 rounded-2xl border border-dashed border-zinc-300 dark:border-zinc-800 text-xs text-zinc-500">
+            ${currentArchiveTab === 'archived' ? 'Nenhuma nota ou projeto arquivado.' : 'A lixeira está vazia.'}
+          </div>
+        `;
+        return;
+      }
+
+      const projCards = targetProjs.map(proj => `
+        <div class="bg-white dark:bg-surface-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-3.5 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-500">📁 Projeto</span>
+            <h4 class="text-xs sm:text-sm font-bold truncate">${escapeHtml(proj.name)}</h4>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="restoreProject('${proj.id}')" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-xs font-semibold">
+              ↩ Restaurar
+            </button>
+            ${currentArchiveTab === 'trash' ? `
+              <button type="button" onclick="permanentlyDeleteProject('${proj.id}')" class="px-2.5 py-1.5 rounded-xl bg-red-500/15 text-red-500 text-xs font-semibold">
+                ✕ Apagar
+              </button>
+            ` : ''}
+          </div>
+        </div>
+      `).join('');
+
+      const itemCards = targetItems.map(item => {
+        const proj = appState.projects.find(p => p.id === item.projectId);
+        return `
+          <div class="bg-white dark:bg-surface-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-3.5 space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <span class="text-[11px] font-semibold text-zinc-500">${escapeHtml(proj ? proj.name : 'Sem Projeto')}</span>
+                <h4 class="text-xs sm:text-sm font-bold">${escapeHtml(item.title)}</h4>
+                <p class="text-xs text-zinc-500 dark:text-zinc-400 line-clamp-2 mt-0.5">${escapeHtml(item.content)}</p>
+              </div>
+            </div>
+            <div class="flex items-center justify-end gap-1.5 pt-1 border-t border-zinc-100 dark:border-zinc-800">
+              <button type="button" onclick="restoreItem('${item.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-600 dark:text-emerald-400 text-xs font-semibold transition">
+                ↩ Restaurar
+              </button>
+              ${currentArchiveTab === 'archived' ? `
+                <button type="button" onclick="trashItem('${item.id}')" class="px-3 py-1.5 rounded-xl bg-red-500/10 text-red-500 text-xs font-semibold transition">
+                  🗑️ Lixeira
+                </button>
+              ` : `
+                <button type="button" onclick="permanentlyDeleteItem('${item.id}')" class="px-3 py-1.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-500 text-xs font-semibold transition">
+                  ✕ Excluir de vez
+                </button>
+              `}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.innerHTML = projCards + itemCards;
+    }
+
+    function restoreItem(itemId) {
+      const item = appState.items.find(i => i.id === itemId);
+      if (!item) return;
+      recordUndoSnapshot();
+      item.archived = false;
+      item.deletedAt = null;
+      item.updatedAt = new Date().toISOString();
+      saveState();
+      renderArchiveView();
+      showToast('↩ Anotação restaurada!', 'success', true);
+    }
+
+    function permanentlyDeleteItem(itemId) {
+      recordUndoSnapshot();
+      appState.items = appState.items.filter(i => i.id !== itemId);
+      saveState();
+      renderArchiveView();
+      showToast('Excluído permanentemente.', 'success', true);
+    }
+
+    function restoreProject(projId) {
+      const proj = appState.projects.find(p => p.id === projId);
+      if (!proj) return;
+      recordUndoSnapshot();
+      proj.archived = false;
+      proj.deletedAt = null;
+      saveState();
+      renderArchiveView();
+      showToast('↩ Projeto restaurado!', 'success', true);
+    }
+
+    function permanentlyDeleteProject(projId) {
+      recordUndoSnapshot();
+      appState.projects = appState.projects.filter(p => p.id !== projId);
+      appState.items = appState.items.filter(i => i.projectId !== projId);
+      saveState();
+      renderArchiveView();
+      showToast('Projeto apagado permanentemente.', 'success', true);
+    }
+
+    function confirmEmptyTrash() {
+      showConfirmModal(
+        'Esvaziar Lixeira',
+        'Deseja apagar permanentemente todos os itens e projetos da lixeira?',
+        () => {
+          recordUndoSnapshot();
+          const trashedProjIds = new Set(appState.projects.filter(p => p.deletedAt).map(p => p.id));
+          appState.projects = appState.projects.filter(p => !p.deletedAt);
+          appState.items = appState.items.filter(i => !i.deletedAt && !trashedProjIds.has(i.projectId));
+          saveState();
+          renderArchiveView();
+          showToast('Lixeira esvaziada.', 'success', true);
+        }
+      );
+    }
+
+    // -------------------------------------------------------------------------
+    // 14. EXPORTAÇÃO COMO PROMPT / MARKDOWN & BACKUP JSON
+    // -------------------------------------------------------------------------
+    function formatItemAsPromptMarkdown(item) {
+      const proj = appState.projects.find(p => p.id === item.projectId);
+      const marker = appState.markers.find(m => m.id === item.markerId);
+      const stage = STAGES.find(s => s.id === item.status);
+      const toolsStr = proj && proj.tools ? proj.tools.join(', ') : 'N/A';
+      const tagsStr = item.tags && item.tags.length ? item.tags.map(t => `#${t}`).join(' ') : '';
+      const checklistStr = (item.checklist && item.checklist.length)
+        ? '\n**Checklist:**\n' + item.checklist.map(c => `- [${c.done ? 'x' : ' '}] ${c.text}`).join('\n')
+        : '';
+
+      return [
+        `### ${item.pinned ? '📌 ' : ''}${item.title}`,
+        `- **Projeto:** ${proj ? proj.name : 'Geral'} (${toolsStr})`,
+        `- **Status:** ${stage ? stage.label : item.status}${marker ? ` | **Marcador:** ${marker.name}` : ''}`,
+        tagsStr ? `- **Tags:** ${tagsStr}` : '',
+        `\n${item.content}${checklistStr}\n`
+      ].filter(Boolean).join('\n');
+    }
+
+    function copySingleItemPrompt(itemId, event = null) {
+      if (event) event.stopPropagation();
+      const item = appState.items.find(i => i.id === itemId);
+      if (!item) return;
+      copyTextToClipboard(formatItemAsPromptMarkdown(item), 'Prompt/Nota copiado!');
+    }
+
+    function copyProjectForAI(projId) {
+      const proj = appState.projects.find(p => p.id === projId);
+      if (!proj) return;
+      const items = getActiveItems().filter(i => i.projectId === projId);
+      const header = `# Projeto: ${proj.name}\n- **Ferramentas:** ${(proj.tools || []).join(', ')}\n${proj.description ? `- **Objetivo:** ${proj.description}\n` : ''}${proj.freeNotes ? `\n## Bloco de Notas\n${proj.freeNotes}\n` : ''}\n## Cards & Melhorias (${items.length})\n\n`;
+      const body = items.map(formatItemAsPromptMarkdown).join('\n---\n\n');
+      copyTextToClipboard(header + body, `Projeto "${proj.name}" copiado para IA!`);
+    }
+
+    function buildFullMarkdownExport() {
+      const activeProjs = getActiveProjects();
+      return activeProjs.map(proj => {
+        const items = getActiveItems().filter(i => i.projectId === proj.id);
+        return [
+          `# 📁 ${proj.name}`,
+          `**Ferramentas:** ${(proj.tools || []).join(', ') || 'Nenhuma'}`,
+          proj.description ? `**Descrição:** ${proj.description}` : '',
+          proj.freeNotes ? `\n### 📝 Bloco de Notas\n${proj.freeNotes}` : '',
+          `\n### 📋 Tarefas e Ideias (${items.length})\n`,
+          items.map(formatItemAsPromptMarkdown).join('\n---\n\n')
+        ].filter(Boolean).join('\n');
+      }).join('\n\n========================================\n\n');
+    }
+
+    function copyAllForAI() {
+      copyTextToClipboard(buildFullMarkdownExport(), 'Todas as anotações copiadas para IA!');
+    }
+
+    function exportAllMarkdown() {
+      const content = buildFullMarkdownExport();
+      downloadTextFile(content, `ai-flow-notes-${new Date().toISOString().slice(0, 10)}.md`, 'text/markdown;charset=utf-8');
+      showToast('Arquivo Markdown (.md) exportado!');
+    }
+
+    function exportBackupJson() {
+      const jsonStr = JSON.stringify(appState, null, 2);
+      downloadTextFile(jsonStr, `ai-flow-notes-backup-${new Date().toISOString().slice(0, 10)}.json`, 'application/json');
+      showToast('Backup JSON exportado!');
+    }
+
+    function importBackupJson(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (!imported.projects || !imported.items) {
+            throw new Error('Formato inválido');
+          }
+          recordUndoSnapshot();
+          appState = {
+            ...JSON.parse(JSON.stringify(DEFAULT_STATE)),
+            ...imported
+          };
+          saveState();
+          applyTheme();
+          refreshCurrentView();
+          showToast('Backup restaurado com sucesso!', 'success', true);
+        } catch (err) {
+          showToast('Arquivo JSON inválido.', 'error');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function confirmResetDemoData() {
+      showConfirmModal(
+        'Resetar Dados Iniciais',
+        'Isso substituirá suas anotações atuais pelos dados de exemplo. Deseja continuar?',
+        () => {
+          recordUndoSnapshot();
+          appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+          saveState();
+          applyTheme();
+          navigateTo('capture');
+          showToast('Dados iniciais restaurados.', 'success', true);
+        }
+      );
+    }
+
+    function copyTextToClipboard(text, successMsg = 'Copiado!') {
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+        showToast(successMsg);
+      } catch (err) {
+        showToast('Não foi possível copiar automaticamente.', 'error');
+      }
+    }
+
+    function downloadTextFile(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function getAllUniqueTags() {
+      const set = new Set();
+      getActiveItems().forEach(item => {
+        (item.tags || []).forEach(t => set.add(t));
+      });
+      return Array.from(set).sort();
+    }
+
+    // -------------------------------------------------------------------------
+    // 15. TOAST NOTIFICATION & INICIALIZAÇÃO
+    // -------------------------------------------------------------------------
+    let toastTimeout = null;
+    function showToast(message, type = 'success', withUndo = false) {
+      const container = document.getElementById('toast-container');
+      const icon = document.getElementById('toast-icon');
+      const text = document.getElementById('toast-text');
+      const undoBtn = document.getElementById('toast-undo-btn');
+
+      icon.textContent = type === 'error' ? '⚠️' : '✓';
+      text.textContent = message;
+
+      if (undoBtn) {
+        if (withUndo && undoSnapshot) {
+          undoBtn.classList.remove('hidden');
+        } else {
+          undoBtn.classList.add('hidden');
+        }
+      }
+
+      container.classList.remove('opacity-0', '-translate-y-2');
+      container.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        container.classList.add('opacity-0', '-translate-y-2');
+        container.classList.remove('opacity-100', 'translate-y-0');
+      }, withUndo ? 4800 : 2400);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      applyTheme();
+      updateNavBadges();
+      navigateTo('capture');
+    });
+  </script>
+</body>
+</html>
